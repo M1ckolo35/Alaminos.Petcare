@@ -25,6 +25,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString)
 );
+builder.Services.Configure<MyPetcare.Services.SmtpSettings>(
+    builder.Configuration.GetSection("SmtpSettings"));
+builder.Services.AddScoped<MyPetcare.Services.IEmailService, MyPetcare.Services.EmailService>();
 
 var app = builder.Build();
 

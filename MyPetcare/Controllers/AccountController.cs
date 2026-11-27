@@ -2,12 +2,14 @@
 using Microsoft.EntityFrameworkCore;
 using MyPetcare.Data;
 using MyPetcare.Models;
+using System.Text.RegularExpressions;
 
 namespace MyPetcare.Controllers
 {
     public class AccountController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private static readonly Regex PasswordPattern = new Regex(@"^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$", RegexOptions.Compiled);
 
         public AccountController(ApplicationDbContext context)
         {
@@ -21,7 +23,7 @@ namespace MyPetcare.Controllers
         }
 
         [HttpPost]
-        public IActionResult Login([FromBody] LoginModel model)
+        public async Task<IActionResult> Login([FromBody] LoginModel? model)
         {
             if (model == null || string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrWhiteSpace(model.Password))
             {
@@ -29,41 +31,56 @@ namespace MyPetcare.Controllers
             }
 
             string email = model.Email.Trim();
+            string normalizedEmail = email.ToLowerInvariant();
 
-            // DATABASE USER CHECK: Verify credentials securely from backend database
-            var existingUser = _context.Users.FirstOrDefault(u => u.Email.ToLower() == email.ToLower() && u.Password == model.Password);
-            if (existingUser == null)
+            try
             {
-                return Json(new { success = false, message = "Invalid email or password." });
-            }
+                var existingUser = await _context.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.Password == model.Password);
 
-            // SECURE ROLE DETECTION: Determined strictly by database record or email suffix
-            bool isAdmin = email.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase) ||
-                           (!string.IsNullOrEmpty(existingUser.Role) && existingUser.Role.Contains("Admin", StringComparison.OrdinalIgnoreCase));
-
-            if (isAdmin)
-            {
-                return Json(new
+                if (existingUser == null)
                 {
-                    success = true,
-                    redirectUrl = Url.Action("AdminDashboard", "Home")
-                });
-            }
-            else
-            {
-                string clientName = email.Split('@')[0];
-                clientName = char.ToUpper(clientName[0]) + clientName.Substring(1);
+                    return Json(new { success = false, message = "Invalid email or password." });
+                }
 
-                return Json(new
+                bool isAdmin = email.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase) ||
+                               (!string.IsNullOrEmpty(existingUser.Role) && existingUser.Role.Contains("Admin", StringComparison.OrdinalIgnoreCase));
+
+                if (isAdmin)
                 {
-                    success = true,
-                    redirectUrl = Url.Action("ClientDashboard", "Home", new { name = clientName })
-                });
+                    return Json(new
+                    {
+                        success = true,
+                        redirectUrl = Url.Action("AdminDashboard", "Home") ?? "/Home/AdminDashboard"
+                    });
+                }
+                else
+                {
+                    string displayName = !string.IsNullOrWhiteSpace(existingUser.FullName)
+                        ? existingUser.FullName.Trim()
+                        : email.Split('@')[0];
+
+                    if (!string.IsNullOrEmpty(displayName))
+                    {
+                        displayName = char.ToUpper(displayName[0]) + displayName.Substring(1);
+                    }
+
+                    return Json(new
+                    {
+                        success = true,
+                        redirectUrl = Url.Action("ClientDashboard", "Home", new { name = displayName }) ?? $"/Home/ClientDashboard?name={Uri.EscapeDataString(displayName)}"
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "Login error: " + ex.GetBaseException().Message });
             }
         }
 
         [HttpPost]
-        public IActionResult Register([FromBody] RegisterApiDto model)
+        public async Task<IActionResult> Register([FromBody] RegisterApiDto? model)
         {
             if (model == null || string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrWhiteSpace(model.Password))
             {
@@ -71,14 +88,14 @@ namespace MyPetcare.Controllers
             }
 
             string email = model.Email.Trim();
+            string normalizedEmail = email.ToLowerInvariant();
 
             if (email.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase))
             {
                 return Json(new { success = false, message = "Admin accounts cannot be registered publicly." });
             }
 
-            var passwordRegex = new System.Text.RegularExpressions.Regex(@"^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$");
-            if (!passwordRegex.IsMatch(model.Password))
+            if (!PasswordPattern.IsMatch(model.Password))
             {
                 return Json(new
                 {
@@ -87,23 +104,29 @@ namespace MyPetcare.Controllers
                 });
             }
 
-            if (_context.Users.Any(u => u.Email.ToLower() == email.ToLower()))
-            {
-                return Json(new { success = false, message = "Email is already registered!" });
-            }
-
             try
             {
+                bool emailExists = await _context.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
+                if (emailExists)
+                {
+                    return Json(new { success = false, message = "Email is already registered!" });
+                }
+
+                string fallbackName = email.Split('@')[0];
+                fallbackName = string.IsNullOrEmpty(fallbackName)
+                    ? "Client"
+                    : char.ToUpper(fallbackName[0]) + fallbackName.Substring(1);
+
                 var newUser = new User
                 {
-                    FullName = string.IsNullOrWhiteSpace(model.Name) ? email.Split('@')[0] : model.Name,
+                    FullName = string.IsNullOrWhiteSpace(model.Name) ? fallbackName : model.Name.Trim(),
                     Email = email,
                     Password = model.Password,
                     Role = "Client Account"
                 };
 
                 _context.Users.Add(newUser);
-                _context.SaveChanges();
+                await _context.SaveChangesAsync();
 
                 return Json(new { success = true, message = "Client registration successful! You can now log in." });
             }
@@ -114,23 +137,23 @@ namespace MyPetcare.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto model)
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto? model)
         {
             if (model == null || string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrWhiteSpace(model.NewPassword))
             {
                 return Json(new { success = false, message = "Please fill in all required fields." });
             }
 
-            var passwordRegex = new System.Text.RegularExpressions.Regex(@"^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$");
-            if (!passwordRegex.IsMatch(model.NewPassword))
+            if (!PasswordPattern.IsMatch(model.NewPassword))
             {
                 return Json(new { success = false, message = "Password must be at least 8 characters long and include letters, numbers, and special characters." });
             }
 
             try
             {
+                string normalizedEmail = model.Email.Trim().ToLowerInvariant();
                 var user = await _context.Users
-                    .FirstOrDefaultAsync(u => u.Email.ToLower() == model.Email.Trim().ToLower());
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
 
                 if (user == null)
                 {
@@ -138,7 +161,6 @@ namespace MyPetcare.Controllers
                 }
 
                 user.Password = model.NewPassword;
-                _context.Users.Update(user);
                 await _context.SaveChangesAsync();
 
                 return Json(new { success = true, message = "Password updated successfully! You can now log in." });

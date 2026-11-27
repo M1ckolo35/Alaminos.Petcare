@@ -18,13 +18,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"]</title>
-    <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
         :root {
-            --bg-main: #f8fafc;
+            --bg-main: #f4f7fb;
             --bg-card: #ffffff;
-            --bg-sidebar: #0f172a;
+            --bg-sidebar: #0e1726;
             --text-main: #334155;
             --text-muted: #64748b;
             --text-heading: #0f172a;
@@ -32,7 +32,9 @@
             --border-color: #e2e8f0;
             --header-bg: #ffffff;
             --primary-accent: #0284c7;
-            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -2px rgba(0, 0, 0, 0.02);
+            --primary-soft: rgba(2, 132, 199, 0.1);
+            --secondary-accent: #0d9488;
+            --card-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.08);
             --table-hover: #f8fafc;
             --badge-pending-bg: #fef3c7;
             --badge-pending-text: #b45309;
@@ -40,22 +42,22 @@
             --badge-approved-text: #047857;
             --badge-rejected-bg: #fee2e2;
             --badge-rejected-text: #b91c1c;
-            --badge-rescheduled-bg: #e0f2fe;
-            --badge-rescheduled-text: #0369a1;
         }
 
         [data-theme="dark"] {
-            --bg-main: #07090e;
+            --bg-main: #080c14;
             --bg-card: #0f172a;
-            --bg-sidebar: #090d16;
-            --text-main: #94a3b8;
-            --text-muted: #64748b;
+            --bg-sidebar: #090e1a;
+            --text-main: #cbd5e1;
+            --text-muted: #7c8ca3;
             --text-heading: #f8fafc;
             --text-sidebar: #94a3b8;
             --border-color: #1e293b;
             --header-bg: #0f172a;
             --primary-accent: #38bdf8;
-            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+            --primary-soft: rgba(56, 189, 248, 0.14);
+            --secondary-accent: #a855f7;
+            --card-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.65);
             --table-hover: #162032;
             --badge-pending-bg: #451a03;
             --badge-pending-text: #fbbf24;
@@ -63,8 +65,6 @@
             --badge-approved-text: #34d399;
             --badge-rejected-bg: #7f1d1d;
             --badge-rejected-text: #f87171;
-            --badge-rescheduled-bg: #075985;
-            --badge-rescheduled-text: #7dd3fc;
         }
 
         * {
@@ -83,16 +83,15 @@
             width: 100vw;
         }
 
-        /* SIDEBAR STYLING */
         .sidebar {
-            width: 270px;
-            min-width: 270px;
+            width: 264px;
+            min-width: 264px;
             background-color: var(--bg-sidebar);
             border-right: 1px solid var(--border-color);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 24px 20px;
+            padding: 22px 16px;
             z-index: 1000;
             overflow-y: auto;
             flex-shrink: 0;
@@ -103,29 +102,28 @@
             align-items: center;
             justify-content: space-between;
             color: #ffffff;
-            font-size: 1.1rem;
-            font-weight: 600;
-            margin-bottom: 28px;
+            font-size: 1.06rem;
+            font-weight: 700;
+            margin-bottom: 24px;
             letter-spacing: -0.2px;
         }
 
         .brand-left {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 11px;
         }
 
         .brand .brand-icon-box {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            background: var(--primary-accent);
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, var(--primary-accent), var(--secondary-accent));
             color: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1rem;
-            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+            font-size: 0.95rem;
         }
 
         .close-sidebar-btn {
@@ -143,40 +141,37 @@
             font-weight: 700;
             text-transform: uppercase;
             color: var(--text-sidebar);
-            letter-spacing: 0.6px;
+            letter-spacing: 0.7px;
             margin-bottom: 8px;
-            padding-left: 4px;
+            padding-left: 8px;
+            opacity: 0.75;
         }
 
         .nav-menu {
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 4px;
         }
 
         .nav-link {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 10px 14px;
+            gap: 11px;
+            padding: 10px 12px;
             color: var(--text-sidebar);
             text-decoration: none;
             border-radius: 8px;
             font-size: 13.5px;
             font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: background-color 0.18s ease, color 0.18s ease;
         }
 
             .nav-link i {
                 font-size: 14px;
                 width: 20px;
                 text-align: center;
-            }
-
-            .nav-link:active {
-                transform: scale(0.98);
             }
 
             .nav-link:hover {
@@ -186,7 +181,7 @@
 
             .nav-link.active {
                 font-weight: 600;
-                background-color: rgba(2, 132, 199, 0.15);
+                background-color: rgba(2, 132, 199, 0.16);
                 color: var(--primary-accent);
             }
 
@@ -195,52 +190,57 @@
             flex-direction: column;
             gap: 10px;
             border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding-top: 16px;
+            padding-top: 14px;
             margin-top: 16px;
         }
 
         .sidebar-admin-badge {
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 10px;
             padding: 10px;
             background: rgba(255, 255, 255, 0.03);
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 9px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
         }
 
             .sidebar-admin-badge .avatar-fallback {
                 width: 32px;
                 height: 32px;
-                border-radius: 50%;
-                background: var(--primary-accent);
+                border-radius: 8px;
+                background: linear-gradient(135deg, var(--primary-accent), var(--secondary-accent));
                 color: white;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                font-weight: 600;
+                font-weight: 700;
                 font-size: 12px;
                 flex-shrink: 0;
             }
 
-        .edit-profile-icon-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-sidebar);
-            cursor: pointer;
-            font-size: 13px;
-            transition: color 0.2s ease;
+        .live-status-pill {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
         }
 
-            .edit-profile-icon-btn:hover {
-                color: var(--primary-accent);
+            .live-status-pill.online {
+                background: rgba(16, 185, 129, 0.16);
+                color: #34d399;
+            }
+
+            .live-status-pill.offline {
+                background: rgba(148, 163, 184, 0.16);
+                color: #94a3b8;
             }
 
         .logout-btn {
             background-color: rgba(239, 68, 68, 0.08);
             color: #f87171;
-            border: 1px solid rgba(239, 68, 68, 0.15);
-            padding: 10px;
+            border: 1px solid rgba(239, 68, 68, 0.16);
+            padding: 9px;
             border-radius: 8px;
             cursor: pointer;
             font-weight: 500;
@@ -249,19 +249,14 @@
             justify-content: center;
             gap: 8px;
             width: 100%;
-            font-size: 13.5px;
-            transition: all 0.2s ease;
+            font-size: 13px;
+            transition: background-color 0.18s ease;
         }
 
-            .logout-btn:active {
-                transform: scale(0.98);
-            }
-
             .logout-btn:hover {
-                background-color: rgba(239, 68, 68, 0.15);
+                background-color: rgba(239, 68, 68, 0.16);
             }
 
-        /* MAIN WRAPPER */
         .main-wrapper {
             flex: 1;
             display: flex;
@@ -274,7 +269,7 @@
         .header {
             background-color: var(--header-bg);
             border-bottom: 1px solid var(--border-color);
-            padding: 18px 28px;
+            padding: 15px 28px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -293,8 +288,8 @@
             background: var(--bg-main);
             border: 1px solid var(--border-color);
             color: var(--text-heading);
-            width: 38px;
-            height: 38px;
+            width: 36px;
+            height: 36px;
             border-radius: 8px;
             font-size: 1rem;
             cursor: pointer;
@@ -307,14 +302,13 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.4);
+            background: rgba(0, 0, 0, 0.45);
             z-index: 999;
-            backdrop-filter: blur(3px);
         }
 
         .header-title {
             font-size: 17px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--text-heading);
             letter-spacing: -0.2px;
             white-space: nowrap;
@@ -323,23 +317,23 @@
         .header-actions {
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 10px;
             flex-shrink: 0;
         }
 
         .theme-toggle-btn {
             background: var(--bg-main);
             border: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 8px 14px;
+            color: var(--text-heading);
+            padding: 7px 12px;
             border-radius: 8px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 500;
             display: flex;
             align-items: center;
-            gap: 8px;
-            transition: all 0.2s ease;
+            gap: 7px;
+            transition: border-color 0.18s ease;
         }
 
             .theme-toggle-btn:hover {
@@ -351,19 +345,22 @@
             align-items: center;
             gap: 8px;
             font-weight: 600;
-            font-size: 13px;
+            font-size: 12.5px;
             color: var(--text-heading);
-            padding: 6px 12px;
-            border-radius: 20px;
+            padding: 7px 12px;
+            border-radius: 8px;
             background: var(--bg-main);
             border: 1px solid var(--border-color);
         }
 
         .dashboard-body {
-            padding: 24px 28px;
+            padding: 24px 28px 36px;
             display: flex;
             flex-direction: column;
             gap: 20px;
+            max-width: 1440px;
+            width: 100%;
+            margin: 0 auto;
         }
 
         .admin-section {
@@ -374,13 +371,13 @@
                 display: flex;
                 flex-direction: column;
                 gap: 20px;
-                animation: fadeInSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                animation: sectionFade 0.25s ease-out forwards;
             }
 
-        @@keyframes fadeInSlideUp {
+        @@keyframes sectionFade {
             from {
                 opacity: 0;
-                transform: translateY(10px);
+                transform: translateY(6px);
             }
 
             to {
@@ -389,42 +386,40 @@
             }
         }
 
-        /* STATS GRID */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
+            gap: 14px;
         }
 
         .stat-card {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 18px;
+            padding: 16px 18px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             box-shadow: var(--card-shadow);
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: transform 0.18s ease, border-color 0.18s ease;
         }
 
             .stat-card:hover {
-                transform: translateY(-3px);
-                box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.08);
+                transform: translateY(-2px);
                 border-color: var(--primary-accent);
             }
 
             .stat-card.active-filter {
                 border-color: var(--primary-accent);
-                background: rgba(2, 132, 199, 0.04);
+                background-color: var(--primary-soft);
             }
 
         .stat-icon {
             width: 36px;
             height: 36px;
-            border-radius: 8px;
-            background-color: rgba(2, 132, 199, 0.08);
+            border-radius: 9px;
+            background-color: var(--primary-soft);
             color: var(--primary-accent);
             display: flex;
             align-items: center;
@@ -434,35 +429,149 @@
         }
 
         .stat-number {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 700;
             color: var(--text-heading);
             line-height: 1.2;
-            letter-spacing: -0.5px;
         }
 
         .stat-label {
             color: var(--text-muted);
-            font-size: 11.5px;
-            font-weight: 600;
+            font-size: 11px;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             margin-bottom: 4px;
         }
 
-        /* TABLE CARDS */
+        .analytics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .analytics-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .range-select {
+            padding: 7px 11px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-main);
+            color: var(--text-heading);
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+        }
+
+            .range-select:focus {
+                border-color: var(--primary-accent);
+            }
+
+        .chart-type-toggle {
+            display: inline-flex;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-main);
+        }
+
+        .chart-type-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 7px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+            .chart-type-btn.active {
+                background: var(--primary-soft);
+                color: var(--primary-accent);
+            }
+
+        .custom-range-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            border-radius: 10px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 270px;
+            width: 100%;
+        }
+
+        .toolbar-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .search-input-box {
+            position: relative;
+            min-width: 240px;
+            max-width: 320px;
+            flex: 1;
+        }
+
+            .search-input-box i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--text-muted);
+                font-size: 12.5px;
+                pointer-events: none;
+            }
+
+        .search-input {
+            width: 100%;
+            padding: 8px 12px 8px 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-main);
+            color: var(--text-heading);
+            font-size: 12.5px;
+            outline: none;
+        }
+
+            .search-input:focus {
+                border-color: var(--primary-accent);
+            }
+
         .table-card {
             background-color: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 22px;
+            border-radius: 12px;
+            padding: 20px 22px;
             box-shadow: var(--card-shadow);
         }
 
         .table-card-title {
             font-size: 15px;
-            font-weight: 600;
-            margin-bottom: 16px;
+            font-weight: 700;
             color: var(--text-heading);
             display: flex;
             justify-content: space-between;
@@ -498,7 +607,6 @@
             cursor: pointer;
             user-select: none;
             font-size: 11.5px;
-            letter-spacing: 0.3px;
         }
 
             th:hover {
@@ -510,7 +618,7 @@
         }
 
         .badge {
-            padding: 4px 10px;
+            padding: 4px 9px;
             border-radius: 6px;
             font-size: 11px;
             font-weight: 600;
@@ -542,30 +650,17 @@
             cursor: pointer;
             font-size: 12px;
             margin-right: 4px;
-            transition: all 0.2s ease;
         }
-
-            .btn-action:active {
-                transform: scale(0.95);
-            }
 
         .btn-approve {
             background-color: #047857;
             color: white;
         }
 
-            .btn-approve:hover {
-                opacity: 0.9;
-            }
-
         .btn-reject {
             background-color: #b91c1c;
             color: white;
         }
-
-            .btn-reject:hover {
-                opacity: 0.9;
-            }
 
         .btn-delete {
             background-color: rgba(100, 116, 139, 0.1);
@@ -574,34 +669,381 @@
         }
 
             .btn-delete:hover {
-                background-color: rgba(239, 68, 68, 0.1);
-                color: #ef4444;
-                border-color: rgba(239, 68, 68, 0.2);
+                background-color: var(--primary-soft);
+                color: var(--primary-accent);
+                border-color: var(--primary-accent);
             }
 
         .btn-primary-custom {
             background-color: var(--primary-accent);
             color: white;
-            box-shadow: 0 2px 4px rgba(2, 132, 199, 0.15);
         }
 
         .see-more-toggle {
             display: inline-block;
-            margin-top: 14px;
+            margin-top: 12px;
             font-size: 12.5px;
             font-weight: 600;
             color: var(--primary-accent);
             cursor: pointer;
             background: none;
             border: none;
-            text-decoration: none;
         }
 
-            .see-more-toggle:hover {
-                text-decoration: underline;
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+            .settings-row:last-child {
+                border-bottom: none;
+                padding-bottom: 0;
             }
 
-        /* RESPONSIVE */
+        .settings-row-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-heading);
+            margin-bottom: 2px;
+        }
+
+        .settings-row-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .switch-control {
+            position: relative;
+            display: inline-block;
+            width: 42px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+
+            .switch-control input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+            }
+
+        .switch-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: var(--border-color);
+            transition: 0.2s ease;
+            border-radius: 999px;
+        }
+
+            .switch-slider:before {
+                position: absolute;
+                content: "";
+                height: 16px;
+                width: 16px;
+                left: 3px;
+                bottom: 3px;
+                background-color: #ffffff;
+                transition: 0.2s ease;
+                border-radius: 50%;
+            }
+
+        .switch-control input:checked + .switch-slider {
+            background-color: var(--primary-accent);
+        }
+
+            .switch-control input:checked + .switch-slider:before {
+                transform: translateX(20px);
+            }
+
+        .settings-toast {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: var(--badge-approved-bg);
+            color: var(--badge-approved-text);
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        /* VET HEALTH RECORD MODAL */
+        .vet-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 12, 20, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .vet-modal-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            width: 100%;
+            max-width: 490px;
+            box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+            animation: modalPop 0.18s ease-out;
+        }
+
+        @@keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.97) translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .vet-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-main);
+        }
+
+        .vet-modal-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .vet-modal-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--primary-soft);
+            color: var(--primary-accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .vet-modal-header h3 {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin: 0;
+        }
+
+        .vet-modal-header p {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin: 2px 0 0;
+        }
+
+        .vet-modal-close {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+            .vet-modal-close:hover {
+                color: var(--text-heading);
+                border-color: var(--primary-accent);
+            }
+
+        .vet-modal-body {
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .patient-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .patient-banner-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text-heading);
+        }
+
+        .patient-banner-owner {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .vet-field-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .status-pill-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .status-pill-option {
+            padding: 8px 6px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-main);
+            color: var(--text-muted);
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s ease;
+        }
+
+            .status-pill-option:hover {
+                border-color: var(--primary-accent);
+                color: var(--text-heading);
+            }
+
+            .status-pill-option.active-healthy {
+                background: var(--badge-approved-bg);
+                color: var(--badge-approved-text);
+                border-color: var(--badge-approved-text);
+            }
+
+            .status-pill-option.active-unhealthy {
+                background: var(--badge-rejected-bg);
+                color: var(--badge-rejected-text);
+                border-color: var(--badge-rejected-text);
+            }
+
+            .status-pill-option.active-checkup {
+                background: var(--badge-pending-bg);
+                color: var(--badge-pending-text);
+                border-color: var(--badge-pending-text);
+            }
+
+        .vet-input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-main);
+            color: var(--text-heading);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+            .vet-input:focus {
+                border-color: var(--primary-accent);
+                box-shadow: 0 0 0 3px var(--primary-soft);
+            }
+
+        .vet-two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .vet-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-main);
+        }
+
+        .btn-modal-cancel {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-main);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+            .btn-modal-cancel:hover {
+                border-color: var(--text-muted);
+                color: var(--text-heading);
+            }
+
+        .btn-modal-save {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: var(--primary-accent);
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .btn-modal-save:hover {
+                opacity: 0.92;
+            }
+
+        /* THEMED TOAST NOTIFICATION */
+        .app-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000000;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: var(--bg-card);
+            color: var(--text-heading);
+            border: 1px solid var(--primary-accent);
+            box-shadow: var(--card-shadow);
+            font-size: 13px;
+            font-weight: 600;
+            max-width: 360px;
+        }
+
+            .app-toast i {
+                color: var(--primary-accent);
+                font-size: 15px;
+            }
+
         @@media (max-width: 992px) {
             body {
                 flex-direction: column;
@@ -621,11 +1063,11 @@
             .sidebar {
                 position: fixed;
                 top: 0;
-                left: -270px;
-                width: 270px;
+                left: -264px;
+                width: 264px;
                 height: 100vh;
                 z-index: 1000;
-                transition: left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                transition: left 0.25s ease;
             }
 
                 .sidebar.open {
@@ -657,6 +1099,10 @@
                 grid-template-columns: repeat(2, 1fr);
                 gap: 12px;
             }
+
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         @@media (max-width: 576px) {
@@ -665,15 +1111,29 @@
                 gap: 10px;
             }
 
+            .search-input-box {
+                max-width: 100%;
+                min-width: 100%;
+            }
+
             #themeText, #headerAdminName {
                 display: none;
+            }
+        }
+
+        @@media (max-width: 520px) {
+            .status-pill-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .vet-two-col {
+                grid-template-columns: 1fr;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- Mobile Sidebar Overlay -->
     <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleMobileSidebar()"></div>
 
     <!-- Sidebar Navigation -->
@@ -695,27 +1155,26 @@
             <ul class="nav-menu">
                 <li><a class="nav-link active" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span></a></li>
                 <li><a class="nav-link" onclick="switchTab('appointments', this)"><i class="fa-regular fa-calendar-check"></i> <span>Appointments</span></a></li>
-                <li><a class="nav-link" onclick="switchTab('deletedLogs', this)"><i class="fa-solid fa-clock-rotate-left"></i> <span>Deleted Logs</span></a></li>
+                <li><a class="nav-link" onclick="switchTab('archiveLogs', this)"><i class="fa-solid fa-box-archive"></i> <span>Archive</span></a></li>
                 <li><a class="nav-link" onclick="switchTab('announcements', this)"><i class="fa-solid fa-bullhorn"></i> <span>Announcements</span></a></li>
                 <li><a class="nav-link" onclick="switchTab('clients', this)"><i class="fa-solid fa-users"></i> <span>Clients Directory</span></a></li>
                 <li><a class="nav-link" onclick="switchTab('pets', this)"><i class="fa-solid fa-dog"></i> <span>Pet Records</span></a></li>
+                <li><a class="nav-link" onclick="switchTab('settings', this)"><i class="fa-solid fa-gear"></i> <span>Settings</span></a></li>
             </ul>
         </div>
 
         <div class="sidebar-footer">
             <div class="sidebar-admin-badge">
-                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                    <div class="avatar-fallback" id="sidebarAvatar">SA</div>
-                    <div style="overflow: hidden;">
-                        <span id="sidebarAdminName" style="display: block; font-size: 12px; font-weight: 600; color: #f8fafc; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">System Admin</span>
-                        <span id="sidebarAdminPosition" style="display: block; font-size: 10.5px; color: var(--text-sidebar); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">Administrator Role</span>
+                <div class="avatar-fallback" id="sidebarAvatar">SA</div>
+                <div style="overflow: hidden; flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                        <span id="sidebarAdminName" style="font-size: 12px; font-weight: 600; color: #f8fafc; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">System Admin</span>
+                        <span id="adminLiveStatusBadge" class="live-status-pill online">Online</span>
                     </div>
+                    <span id="sidebarAdminPosition" style="display: block; font-size: 10.5px; color: var(--text-sidebar); white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">Administrator Role</span>
                 </div>
-                <button class="edit-profile-icon-btn" onclick="openAdminProfileModal()" title="Edit Admin Profile">
-                    <i class="fa-solid fa-pen-to-square"></i>
-                </button>
             </div>
-            <button class="logout-btn" onclick="window.location.href='/Account/Logout'">
+            <button class="logout-btn" onclick="signOutAdmin()">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
             </button>
         </div>
@@ -777,11 +1236,65 @@
                     </div>
                 </div>
 
+                <!-- BOOKINGS ANALYTICS GRAPH -->
                 <div class="table-card">
-                    <h2 class="table-card-title">
-                        <span id="tableCardHeaderLabel">Recent Appointments & Activity Updates</span>
-                        <button id="clearFilterBtn" onclick="filterAppointmentsByStatus('All')" style="display:none; font-size: 11.5px; background: var(--bg-main); border: 1px solid var(--border-color); color: var(--primary-accent); padding: 4px 10px; border-radius: 6px; cursor: pointer;">Show All</button>
-                    </h2>
+                    <div class="analytics-header">
+                        <div>
+                            <h2 class="table-card-title" style="margin-bottom: 3px;">
+                                <span><i class="fa-solid fa-chart-column" style="color: var(--primary-accent); margin-right: 6px;"></i> Booking Analytics</span>
+                            </h2>
+                            <div id="enteredTimeRangeBanner" style="font-size: 12px; color: var(--text-muted);">
+                                Entered Time Range: <strong style="color: var(--primary-accent);">Nov 1, 2026, 12:00 AM &rarr; Jan 31, 2027, 11:59 PM</strong>
+                            </div>
+                        </div>
+                        <div class="analytics-controls">
+                            <div class="chart-type-toggle" role="group" aria-label="Chart Type">
+                                <button type="button" id="btnChartBar" class="chart-type-btn active" onclick="setChartType('bar')">
+                                    <i class="fa-solid fa-chart-simple"></i> Bar
+                                </button>
+                                <button type="button" id="btnChartLine" class="chart-type-btn" onclick="setChartType('line')">
+                                    <i class="fa-solid fa-chart-line"></i> Line
+                                </button>
+                            </div>
+                            <select id="analyticsRangeSelect" class="range-select" onchange="handleAnalyticsPresetChange()">
+                                <option value="nov-jan" selected>November – January</option>
+                                <option value="all-months">All Months (Jan – Dec)</option>
+                                <option value="last-14-days">Last 14 Days</option>
+                                <option value="custom">Custom Date & Time</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="custom-range-bar">
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <label for="customStartDateTime" style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">From Date & Time</label>
+                            <input type="datetime-local" id="customStartDateTime" class="range-select" onchange="applyCustomDateTimeRange()" />
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            <label for="customEndDateTime" style="font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">To Date & Time</label>
+                            <input type="datetime-local" id="customEndDateTime" class="range-select" onchange="applyCustomDateTimeRange()" />
+                        </div>
+                        <button type="button" onclick="applyCustomDateTimeRange()" class="btn-action btn-primary-custom" style="padding: 8px 14px; font-size: 12px; margin-right: 0;">
+                            Apply Time
+                        </button>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <canvas id="bookingsAnalyticsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="toolbar-row">
+                        <h2 class="table-card-title" style="margin-bottom: 0;">
+                            <span id="tableCardHeaderLabel">Recent Appointments & Activity Updates</span>
+                            <button id="clearFilterBtn" onclick="filterAppointmentsByStatus('All')" style="display:none; font-size: 11.5px; background: var(--bg-main); border: 1px solid var(--border-color); color: var(--primary-accent); padding: 4px 10px; border-radius: 6px; cursor: pointer;">Show All</button>
+                        </h2>
+                        <div class="search-input-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="dashboardClientSearch" class="search-input" placeholder="Search client name..." oninput="handleSearchInput('dashboard')" />
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table>
                             <thead>
@@ -804,7 +1317,13 @@
             <!-- TAB 2: APPOINTMENTS -->
             <section id="appointments" class="admin-section">
                 <div class="table-card">
-                    <h2 class="table-card-title">All Clinic Appointments History</h2>
+                    <div class="toolbar-row">
+                        <h2 class="table-card-title" style="margin-bottom: 0;">All Clinic Appointments History</h2>
+                        <div class="search-input-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="appointmentsClientSearch" class="search-input" placeholder="Search client name..." oninput="handleSearchInput('appointments')" />
+                        </div>
+                    </div>
                     <div class="table-responsive">
                         <table>
                             <thead>
@@ -825,12 +1344,15 @@
                 </div>
             </section>
 
-            <!-- TAB 3: DELETED LOGS / ARCHIVE -->
-            <section id="deletedLogs" class="admin-section">
+            <!-- TAB 3: ARCHIVE -->
+            <section id="archiveLogs" class="admin-section">
                 <div class="table-card">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-                        <h2 class="table-card-title" style="margin-bottom: 0;"><i class="fa-solid fa-clock-rotate-left"></i> Deleted Appointment Logs (Archive)</h2>
-                        <button onclick="clearDeletedLogsArchive()" class="btn-action btn-reject" style="font-size: 11.5px;"><i class="fa-solid fa-trash-can"></i> Clear Archive</button>
+                    <div class="toolbar-row">
+                        <h2 class="table-card-title" style="margin-bottom: 0;"><i class="fa-solid fa-box-archive" style="color: var(--primary-accent); margin-right: 6px;"></i> Appointment Archive</h2>
+                        <div class="search-input-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="archiveClientSearch" class="search-input" placeholder="Search client in archive..." oninput="loadArchiveLogsTable()" />
+                        </div>
                     </div>
                     <div class="table-responsive">
                         <table>
@@ -840,11 +1362,11 @@
                                     <th>Pet Name</th>
                                     <th>Service</th>
                                     <th>Original Date</th>
-                                    <th>Final Status Before Deletion</th>
-                                    <th>Deleted Timestamp</th>
+                                    <th>Final Status Before Archiving</th>
+                                    <th>Archived Timestamp</th>
                                 </tr>
                             </thead>
-                            <tbody id="dynamicDeletedLogsBody"></tbody>
+                            <tbody id="dynamicArchiveLogsBody"></tbody>
                         </table>
                     </div>
                 </div>
@@ -852,33 +1374,45 @@
 
             <!-- TAB 4: ANNOUNCEMENTS MANAGEMENT -->
             <section id="announcements" class="admin-section">
-                <div class="table-card" style="margin-bottom: 20px;">
-                    <h2 class="table-card-title"><i class="fa-solid fa-bullhorn"></i> Broadcast New Announcement</h2>
+                <div class="table-card">
+                    <h2 class="table-card-title" style="margin-bottom: 14px;"><i class="fa-solid fa-bullhorn" style="color: var(--primary-accent); margin-right: 6px;"></i> Broadcast New Announcement</h2>
                     <form onsubmit="postAnnouncement(event)">
                         <div style="margin-bottom: 12px;">
                             <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">Announcement Title</label>
-                            <input type="text" id="annTitle" placeholder="e.g. Free Anti-Rabies Drive This Saturday" style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-main); font-size: 13px;" required />
+                            <input type="text" id="annTitle" placeholder="e.g. Free Anti-Rabies Drive This Saturday" style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-main); font-size: 13px;" required />
                         </div>
-                        <div style="margin-bottom: 16px;">
+                        <div style="margin-bottom: 14px;">
                             <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">Content Details</label>
-                            <textarea id="annContent" rows="3" placeholder="Enter complete information for clients..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-main); font-size: 13px; resize: none;" required></textarea>
+                            <textarea id="annContent" rows="3" placeholder="Enter complete information for clients..." style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main); color: var(--text-main); font-size: 13px; resize: none;" required></textarea>
                         </div>
-                        <button type="submit" class="btn-action btn-primary-custom" style="padding: 9px 18px; font-size: 13px;"><i class="fa-solid fa-paper-plane" style="margin-right: 4px;"></i> Publish Announcement</button>
+                        <button type="submit" class="btn-action btn-primary-custom" style="padding: 8px 16px; font-size: 12.5px;">Publish Announcement</button>
                     </form>
                 </div>
 
                 <div class="table-card">
-                    <h2 class="table-card-title">Active Announcements List</h2>
-                    <div id="adminAnnouncementsList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                    <div class="toolbar-row">
+                        <h2 class="table-card-title" style="margin-bottom: 0;">Active Announcements List</h2>
+                        <div class="search-input-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="announcementsClientSearch" class="search-input" placeholder="Search announcement..." oninput="loadAdminAnnouncements()" />
+                        </div>
+                    </div>
+                    <div id="adminAnnouncementsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
                 </div>
             </section>
 
             <!-- TAB 5: CLIENTS -->
             <section id="clients" class="admin-section">
                 <div class="table-card">
-                    <h2 class="table-card-title">Registered Client Directory</h2>
+                    <div class="toolbar-row">
+                        <h2 class="table-card-title" style="margin-bottom: 0;">Registered Client Directory</h2>
+                        <div class="search-input-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="clientsDirectorySearch" class="search-input" placeholder="Search client name or email..." oninput="filterClientsTable()" />
+                        </div>
+                    </div>
                     <div class="table-responsive">
-                        <table>
+                        <table id="clientsDirectoryTable">
                             <thead>
                                 <tr>
                                     <th>Client ID</th>
@@ -893,7 +1427,7 @@
                                     int rowId = 1;
                                     foreach (var user in users)
                                     {
-                                        <tr>
+                                        <tr data-client-search="@($"{user.FullName} {user.Email}".ToLower())">
                                             <td>@rowId</td>
                                             <td><strong>@user.FullName</strong></td>
                                             <td>@user.Email</td>
@@ -908,7 +1442,7 @@
                                 }
                                 else
                                 {
-                                    <tr>
+                                    <tr id="noClientsInitialRow">
                                         <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 24px;">No registered clients found.</td>
                                     </tr>
                                 }
@@ -921,9 +1455,15 @@
             <!-- TAB 6: PETS RECORDS & HEALTHCARE -->
             <section id="pets" class="admin-section">
                 <div class="table-card">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-                        <h2 class="table-card-title" style="margin-bottom: 0;">Completed Appointments & Pet Medical Records</h2>
-                        <span style="font-size: 12px; color: var(--text-muted);">Veterinary System</span>
+                    <div class="toolbar-row">
+                        <div>
+                            <h2 class="table-card-title" style="margin-bottom: 3px;">Completed Appointments & Pet Medical Records</h2>
+                            <p style="font-size: 12px; color: var(--text-muted);">Update health status (Healthy / Not Healthy), diagnosis, vaccines, and next appointment—synced to the client's Pet Health tab.</p>
+                        </div>
+                        <div class="search-input-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="petsClientSearch" class="search-input" placeholder="Search client or pet name..." oninput="loadPetRecordsTable()" />
+                        </div>
                     </div>
                     <div class="table-responsive">
                         <table>
@@ -931,9 +1471,9 @@
                                 <tr>
                                     <th onclick="sortPetsTable('petName')">Pet Name <i id="sortIcon_pet_petName" class="fa-solid fa-sort"></i></th>
                                     <th onclick="sortPetsTable('clientName')">Owner / Client <i id="sortIcon_pet_clientName" class="fa-solid fa-sort"></i></th>
-                                    <th>Completed Service</th>
-                                    <th>Latest Condition</th>
-                                    <th>Vaccination Status</th>
+                                    <th>Health & Diagnosis</th>
+                                    <th>Vaccination / Care</th>
+                                    <th>Next Appointment</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -943,112 +1483,214 @@
                 </div>
             </section>
 
+            <!-- TAB 7: SETTINGS -->
+            <section id="settings" class="admin-section">
+                <div class="toolbar-row" style="margin-bottom: 0;">
+                    <h2 class="table-card-title" style="margin-bottom: 0;">Admin & Clinic Settings</h2>
+                    <div id="settingsSavedBanner" class="settings-toast">
+                        <i class="fa-solid fa-circle-check"></i> Saved
+                    </div>
+                </div>
+
+                <div class="settings-grid">
+                    <div class="table-card">
+                        <h3 class="table-card-title" style="margin-bottom: 14px;">Profile & Clinic</h3>
+                        <div style="display: flex; flex-direction: column; gap: 12px;">
+                            <div>
+                                <label for="setAdminName" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 5px;">Administrator Name</label>
+                                <input type="text" id="setAdminName" class="search-input" style="padding-left: 12px; max-width: 100%;" placeholder="System Administrator" />
+                            </div>
+                            <div>
+                                <label for="setAdminRole" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 5px;">Position / Role Title</label>
+                                <input type="text" id="setAdminRole" class="search-input" style="padding-left: 12px; max-width: 100%;" placeholder="Administrator Role" />
+                            </div>
+                            <div>
+                                <label for="setClinicName" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 5px;">Clinic Name</label>
+                                <input type="text" id="setClinicName" class="search-input" style="padding-left: 12px; max-width: 100%;" placeholder="Alaminos City Veterinary Office" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-card">
+                        <h3 class="table-card-title" style="margin-bottom: 14px;">Dashboard Preferences</h3>
+
+                        <div class="settings-row">
+                            <div>
+                                <div class="settings-row-title">Real-Time Online Presence</div>
+                                <div class="settings-row-desc">Broadcast online/offline status to client dashboards</div>
+                            </div>
+                            <label class="switch-control">
+                                <input type="checkbox" id="setOnlinePresence" checked onchange="toggleAdminOnlinePresence(this.checked)" />
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="settings-row">
+                            <div>
+                                <div class="settings-row-title">Action Sound Feedback</div>
+                                <div class="settings-row-desc">Play sound cues on status and archive actions</div>
+                            </div>
+                            <label class="switch-control">
+                                <input type="checkbox" id="setSoundEnabled" checked />
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="settings-row">
+                            <div>
+                                <div class="settings-row-title">Confirm Before Archiving</div>
+                                <div class="settings-row-desc">Ask for confirmation before archiving a booking</div>
+                            </div>
+                            <label class="switch-control">
+                                <input type="checkbox" id="setConfirmArchive" checked />
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="settings-row">
+                            <div>
+                                <div class="settings-row-title">Initial Dashboard Rows</div>
+                                <div class="settings-row-desc">Rows shown before clicking See More</div>
+                            </div>
+                            <select id="setDefaultRows" class="range-select">
+                                <option value="5" selected>5 rows</option>
+                                <option value="8">8 rows</option>
+                                <option value="12">12 rows</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <button type="button" onclick="saveAdminSettings()" class="btn-action btn-primary-custom" style="padding: 9px 18px; font-size: 13px;">
+                        Save Settings
+                    </button>
+                </div>
+            </section>
+
         </main>
     </div>
 
     <!-- CUSTOM CONFIRMATION MODAL -->
-    <div id="customConfirmModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999999; justify-content:center; align-items:center; backdrop-filter: blur(3px); padding: 16px;">
-        <div style="background:var(--bg-card); padding:24px; border-radius:14px; width:100%; max-width:380px; border:1px solid var(--border-color); color:var(--text-main); box-shadow: 0 15px 35px rgba(0,0,0,0.2); text-align: center;">
-            <div style="width: 44px; height: 44px; border-radius: 50%; background: #fee2e2; color: #b91c1c; display: inline-flex; align-items: center; justify-content: center; font-size: 1.1rem; margin-bottom: 12px;">
-                <i class="fa-solid fa-triangle-exclamation"></i>
-            </div>
+    <div id="customConfirmModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999999; justify-content:center; align-items:center; padding: 16px;">
+        <div style="background:var(--bg-card); padding:22px; border-radius:12px; width:100%; max-width:360px; border:1px solid var(--border-color); color:var(--text-main); text-align: center;">
             <h3 id="confirmModalTitle" style="font-size: 16px; color: var(--text-heading); margin-bottom: 6px;">Confirm Action</h3>
-            <p id="confirmModalMessage" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.4;">Are you sure you want to proceed?</p>
+            <p id="confirmModalMessage" style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px; line-height: 1.4;">Are you sure you want to proceed?</p>
             <div style="display:flex; justify-content:center; gap:8px;">
-                <button id="confirmModalCancelBtn" style="padding:7px 14px; border-radius:8px; border:1px solid var(--border-color); background:transparent; color:var(--text-main); cursor:pointer; font-size: 12.5px; font-weight: 500;">Cancel</button>
+                <button id="confirmModalCancelBtn" style="padding:7px 14px; border-radius:8px; border:1px solid var(--border-color); background:transparent; color:var(--text-main); cursor:pointer; font-size: 12.5px;">Cancel</button>
                 <button id="confirmModalOkBtn" style="padding:7px 16px; border-radius:8px; border:none; background:#b91c1c; color:white; cursor:pointer; font-size: 12.5px; font-weight: 600;">Confirm</button>
             </div>
         </div>
     </div>
 
-    <!-- ADMIN PROFILE EDIT MODAL -->
-    <div id="adminProfileModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center; backdrop-filter: blur(3px); padding: 16px;">
-        <div style="background:var(--bg-card); padding:24px; border-radius:14px; width:100%; max-width:400px; border:1px solid var(--border-color); color:var(--text-main); box-shadow: var(--card-shadow);">
-            <h3 style="margin-bottom:16px; font-size: 15.5px; color: var(--text-heading); display: flex; align-items: center; gap: 8px;"><i class="fa-solid fa-user-gear" style="color: var(--primary-accent);"></i> Edit Admin Profile</h3>
-
-            <div style="margin-bottom:14px;">
-                <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Administrator Name</label>
-                <input type="text" id="editAdminName" placeholder="e.g. System Admin" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-main); color:var(--text-main); font-size: 13px;" />
-            </div>
-
-            <div style="margin-bottom:20px;">
-                <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Position / Role Title</label>
-                <input type="text" id="editAdminPosition" placeholder="e.g. Senior Veterinarian" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-main); color:var(--text-main); font-size: 13px;" />
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
-                <button onclick="closeAdminProfileModal()" style="padding:7px 14px; border-radius:8px; border:1px solid var(--border-color); background:transparent; color:var(--text-main); cursor:pointer; font-size: 12.5px;">Cancel</button>
-                <button onclick="saveAdminProfile()" class="btn-action btn-primary-custom" style="padding:7px 16px; font-size: 12.5px;">Save Changes</button>
-            </div>
-        </div>
-    </div>
-
     <!-- VET HEALTHCARE UPDATE MODAL -->
-    <div id="vetModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center; backdrop-filter: blur(3px); padding: 16px;">
-        <div style="background:var(--bg-card); padding:24px; border-radius:14px; width:100%; max-width:420px; border:1px solid var(--border-color); color:var(--text-main); box-shadow: var(--card-shadow);">
-            <h3 style="margin-bottom:16px; font-size: 15.5px; color: var(--text-heading); display: flex; align-items: center; gap: 8px;"><i class="fa-solid fa-notes-medical" style="color: var(--primary-accent);"></i> Update Pet Health Record</h3>
-
-            <input type="hidden" id="modalPetKey" />
-
-            <div style="margin-bottom:14px;">
-                <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Pet & Owner Details</label>
-                <input type="text" id="displayPetName" disabled style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-main); color:var(--text-main); font-size: 13px;" />
+    <div id="vetModal" class="vet-modal-overlay" onclick="if(event.target === this) closeVetModal()">
+        <div class="vet-modal-card">
+            <div class="vet-modal-header">
+                <div class="vet-modal-title-group">
+                    <div class="vet-modal-icon">
+                        <i class="fa-solid fa-stethoscope"></i>
+                    </div>
+                    <div>
+                        <h3>Clinical Health Assessment</h3>
+                        <p>Record findings and sync to client portal</p>
+                    </div>
+                </div>
+                <button type="button" class="vet-modal-close" onclick="closeVetModal()" aria-label="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
             </div>
 
-            <div style="margin-bottom:14px;">
-                <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Diagnosis / Health Condition</label>
-                <input type="text" id="modalDiagnosis" placeholder="e.g. Healthy, Routine Check-up Done" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-main); color:var(--text-main); font-size: 13px;" />
+            <div class="vet-modal-body">
+                <input type="hidden" id="modalPetKey" />
+                <input type="hidden" id="modalPetNameRaw" />
+                <input type="hidden" id="modalClientNameRaw" />
+                <input type="hidden" id="modalHealthStatus" value="Healthy" />
+
+                <div class="patient-banner">
+                    <div>
+                        <div class="patient-banner-name" id="displayPetTitle">Pet Name</div>
+                        <div class="patient-banner-owner" id="displayOwnerSub">Owner: Client Name</div>
+                    </div>
+                    <span class="badge badge-approved" id="modalLiveBadge">Healthy</span>
+                </div>
+
+                <div>
+                    <label class="vet-field-label">Health Condition</label>
+                    <div class="status-pill-grid">
+                        <button type="button" class="status-pill-option" data-status="Healthy" onclick="selectHealthStatus('Healthy')">Healthy</button>
+                        <button type="button" class="status-pill-option" data-status="Not Healthy" onclick="selectHealthStatus('Not Healthy')">Not Healthy</button>
+                        <button type="button" class="status-pill-option" data-status="Needs Checkup" onclick="selectHealthStatus('Needs Checkup')">Checkup</button>
+                        <button type="button" class="status-pill-option" data-status="Recovering" onclick="selectHealthStatus('Recovering')">Recovering</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="modalDiagnosis" class="vet-field-label">Diagnosis & Clinical Notes</label>
+                    <textarea id="modalDiagnosis" class="vet-input" rows="2" style="resize: none;" placeholder="e.g. Normal vitals, active appetite, routine check-up cleared"></textarea>
+                </div>
+
+                <div class="vet-two-col">
+                    <div>
+                        <label for="modalVaccines" class="vet-field-label">Vaccine / Medication</label>
+                        <input type="text" id="modalVaccines" class="vet-input" placeholder="e.g. Anti-Rabies Verified" />
+                    </div>
+                    <div>
+                        <label for="modalNextAppointment" class="vet-field-label">Next Follow-Up Visit</label>
+                        <input type="text" id="modalNextAppointment" class="vet-input" placeholder="e.g. Dec 15, 2026 (Booster)" />
+                    </div>
+                </div>
             </div>
 
-            <div style="margin-bottom:20px;">
-                <label style="font-size: 11.5px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 6px;">Vaccination / Medication Status</label>
-                <input type="text" id="modalVaccines" placeholder="e.g. Anti-Rabies Verified" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-main); color:var(--text-main); font-size: 13px;" />
-            </div>
-
-            <div style="display:flex; justify-content:flex-end; gap:8px;">
-                <button onclick="closeVetModal()" style="padding:7px 14px; border-radius:8px; border:1px solid var(--border-color); background:transparent; color:var(--text-main); cursor:pointer; font-size: 12.5px;">Cancel</button>
-                <button onclick="saveHealthRecord()" class="btn-action btn-primary-custom" style="padding:7px 16px; font-size: 12.5px;">Save Record</button>
+            <div class="vet-modal-footer">
+                <button type="button" class="btn-modal-cancel" onclick="closeVetModal()">Cancel</button>
+                <button type="button" class="btn-modal-save" onclick="saveHealthRecord()">
+                    <i class="fa-solid fa-check"></i> Save & Sync
+                </button>
             </div>
         </div>
     </div>
 
     <!-- FLOATING AI CHATBOT WIDGET -->
     <div id="aiChatWidget" style="position: fixed; bottom: 20px; right: 20px; z-index: 20000;">
-        <button id="chatToggleBtn" onclick="toggleChatWindow()" style="width: 52px; height: 52px; border-radius: 50%; background: #ffffff; border: 2px solid var(--primary-accent); cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0;">
+        <button id="chatToggleBtn" onclick="toggleChatWindow()" style="width: 50px; height: 50px; border-radius: 50%; background: #ffffff; border: 2px solid var(--primary-accent); cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0;">
             <img src="/images/chatbotLogo.jpg" alt="PetBot AI" style="width: 100%; height: 100%; object-fit: cover;" />
         </button>
 
-        <div id="chatWindow" style="display: none; position: absolute; bottom: 64px; right: 0; width: 330px; height: 440px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: 0 15px 35px rgba(0,0,0,0.12); flex-direction: column; overflow: hidden; color: var(--text-main);">
-            <div style="background: var(--bg-sidebar); border-bottom: 1px solid var(--border-color); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <div style="width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></div>
-                    <h4 style="margin: 0; font-size: 14px; font-weight: 600; color: #ffffff;">PetBot Assistant</h4>
-                </div>
-                <button onclick="toggleChatWindow()" style="background: transparent; border: none; color: var(--text-sidebar); font-size: 16px; cursor: pointer;">
+        <div id="chatWindow" style="display: none; position: absolute; bottom: 62px; right: 0; width: 320px; height: 420px; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 12px 28px rgba(0,0,0,0.15); flex-direction: column; overflow: hidden; color: var(--text-main);">
+            <div style="background: var(--bg-sidebar); border-bottom: 1px solid var(--border-color); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;">
+                <h4 style="margin: 0; font-size: 13.5px; font-weight: 600; color: #ffffff;">PetBot Assistant</h4>
+                <button onclick="toggleChatWindow()" style="background: transparent; border: none; color: var(--text-sidebar); font-size: 15px; cursor: pointer;">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div id="chatMessages" style="flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13px; background-color: var(--bg-main);">
-                <div style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 12px; border-radius: 8px; max-width: 85%; align-self: flex-start; line-height: 1.4;">
-                    Hello Admin! How can I assist you with clinical operations today?
+            <div id="chatMessages" style="flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; background-color: var(--bg-main);">
+                <div style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 9px 11px; border-radius: 8px; max-width: 85%; align-self: flex-start; line-height: 1.4;">
+                    Hello Admin! How can I assist you with clinic operations today?
                 </div>
             </div>
 
-            <div style="padding: 10px; border-top: 1px solid var(--border-color); display: flex; gap: 8px; background-color: var(--bg-card);">
-                <input type="text" id="chatInput" placeholder="Type a message..." onkeypress="handleChatKeyPress(event)" style="flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--bg-main); color: var(--text-main); font-size: 13px; outline: none;" />
-                <button onclick="sendChatMessage()" style="background-color: var(--primary-accent); color: white; border: none; padding: 0 14px; border-radius: 8px; cursor: pointer; font-size: 13px;">
+            <div style="padding: 10px; border-top: 1px solid var(--border-color); display: flex; gap: 6px; background-color: var(--bg-card);">
+                <input type="text" id="chatInput" placeholder="Type a message..." onkeypress="handleChatKeyPress(event)" style="flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color); background-color: var(--bg-main); color: var(--text-main); font-size: 12.5px; outline: none;" />
+                <button onclick="sendChatMessage()" style="background-color: var(--primary-accent); color: white; border: none; padding: 0 12px; border-radius: 8px; cursor: pointer; font-size: 12.5px;">
                     <i class="fa-solid fa-paper-plane"></i>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- JAVASCRIPT LOGIC -->
+    <!-- THEMED TOAST -->
+    <div id="appToast" class="app-toast" role="status" aria-live="polite">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="appToastMessage"></span>
+    </div>
+
     <script>
         let dashboardShowAll = false;
         let appointmentsShowAll = false;
         let currentStatusFilter = 'All';
+        let activeChartType = 'bar';
 
         let dashboardSortCol = 'date';
         let dashboardSortDir = 'asc';
@@ -1059,12 +1701,215 @@
         let petsSortCol = 'petName';
         let petsSortDir = 'asc';
 
+        let bookingsChartInstance = null;
+        let adminPresenceTimer = null;
+        let appToastTimer = null;
+
+        const presenceChannel = ('BroadcastChannel' in window)
+            ? new BroadcastChannel('petcare_admin_presence')
+            : null;
+        const healthSyncChannel = ('BroadcastChannel' in window)
+            ? new BroadcastChannel('petcare_pet_health_sync')
+            : null;
+
         document.addEventListener("DOMContentLoaded", () => {
+            loadAdminSettingsIntoUI();
             loadAdminProfileInfo();
+            startAdminPresenceHeartbeat(true);
             loadAdminAppointmentsTables();
             loadPetRecordsTable();
-            loadDeletedLogsTable();
+            loadArchiveLogsTable();
+
+            window.addEventListener('beforeunload', () => {
+                publishAdminPresence(false);
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    publishAdminPresence(true);
+                }
+            });
         });
+
+        function showAppToast(message) {
+            const toast = document.getElementById('appToast');
+            const msgEl = document.getElementById('appToastMessage');
+            if (!toast || !msgEl) return;
+
+            msgEl.innerText = message;
+            toast.style.display = 'inline-flex';
+
+            if (appToastTimer) clearTimeout(appToastTimer);
+            appToastTimer = setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2800);
+        }
+
+        function getAdminIdentity() {
+            const profile = JSON.parse(localStorage.getItem('admin_profile_data') || '{"name": "System Administrator", "position": "Administrator Role"}');
+            const email = (localStorage.getItem('current_admin_email') || 'admin@petcare.com').toLowerCase();
+            return {
+                id: email,
+                email: email,
+                name: profile.name || 'System Administrator',
+                position: profile.position || 'Administrator Role'
+            };
+        }
+
+        function publishAdminPresence(isOnline) {
+            const ident = getAdminIdentity();
+            const nowIso = new Date().toISOString();
+
+            localStorage.setItem('admin_last_seen', isOnline ? nowIso : '');
+            localStorage.setItem('admin_is_online', isOnline ? 'true' : 'false');
+
+            let team = [];
+            try {
+                team = JSON.parse(localStorage.getItem('clinic_admin_team') || '[]');
+            } catch (e) {
+                team = [];
+            }
+
+            const idx = team.findIndex(m =>
+                String(m.id || m.email || '').toLowerCase() === ident.id ||
+                m.name === ident.name
+            );
+
+            const entry = {
+                id: ident.id,
+                email: ident.email,
+                name: ident.name,
+                position: ident.position,
+                isOnline: Boolean(isOnline),
+                isOffline: !isOnline,
+                status: isOnline ? 'Online' : 'Offline',
+                lastSeen: isOnline ? nowIso : ''
+            };
+
+            if (idx >= 0) {
+                team[idx] = Object.assign({}, team[idx], entry);
+            } else {
+                team.push(entry);
+            }
+
+            localStorage.setItem('clinic_admin_team', JSON.stringify(team));
+
+            const badge = document.getElementById('adminLiveStatusBadge');
+            if (badge) {
+                badge.className = 'live-status-pill ' + (isOnline ? 'online' : 'offline');
+                badge.innerText = isOnline ? 'Online' : 'Offline';
+            }
+
+            if (presenceChannel) {
+                presenceChannel.postMessage({
+                    type: isOnline ? 'ADMIN_ONLINE' : 'ADMIN_OFFLINE',
+                    admin: entry
+                });
+            }
+        }
+
+        function startAdminPresenceHeartbeat(initialOnline) {
+            const enabled = getAdminSettings().onlinePresence !== false;
+            const shouldBeOnline = initialOnline && enabled;
+            publishAdminPresence(shouldBeOnline);
+
+            if (adminPresenceTimer) clearInterval(adminPresenceTimer);
+            adminPresenceTimer = setInterval(() => {
+                if (getAdminSettings().onlinePresence !== false && document.visibilityState === 'visible') {
+                    publishAdminPresence(true);
+                }
+            }, 8000);
+        }
+
+        function toggleAdminOnlinePresence(checked) {
+            const settings = getAdminSettings();
+            settings.onlinePresence = Boolean(checked);
+            localStorage.setItem('mypetcare_admin_settings', JSON.stringify(settings));
+            publishAdminPresence(Boolean(checked));
+        }
+
+        function signOutAdmin() {
+            publishAdminPresence(false);
+            window.location.href = '/Account/Logout';
+        }
+
+        function getAdminSettings() {
+            const defaults = {
+                clinicName: 'Alaminos City Veterinary Office',
+                onlinePresence: true,
+                soundEnabled: true,
+                confirmArchive: true,
+                defaultRows: 5
+            };
+            try {
+                return Object.assign(defaults, JSON.parse(localStorage.getItem('mypetcare_admin_settings') || '{}'));
+            } catch (e) {
+                return defaults;
+            }
+        }
+
+        function loadAdminSettingsIntoUI() {
+            const profile = JSON.parse(localStorage.getItem('admin_profile_data') || '{"name": "System Administrator", "position": "Administrator Role"}');
+            const settings = getAdminSettings();
+
+            const nameEl = document.getElementById('setAdminName');
+            const roleEl = document.getElementById('setAdminRole');
+            const clinicEl = document.getElementById('setClinicName');
+            const presenceEl = document.getElementById('setOnlinePresence');
+            const soundEl = document.getElementById('setSoundEnabled');
+            const confirmEl = document.getElementById('setConfirmArchive');
+            const rowsEl = document.getElementById('setDefaultRows');
+
+            if (nameEl) nameEl.value = profile.name;
+            if (roleEl) roleEl.value = profile.position;
+            if (clinicEl) clinicEl.value = settings.clinicName;
+            if (presenceEl) presenceEl.checked = settings.onlinePresence !== false;
+            if (soundEl) soundEl.checked = Boolean(settings.soundEnabled);
+            if (confirmEl) confirmEl.checked = Boolean(settings.confirmArchive);
+            if (rowsEl) rowsEl.value = String(settings.defaultRows || 5);
+        }
+
+        function saveAdminSettings() {
+            const nameInput = document.getElementById('setAdminName')?.value.trim();
+            const roleInput = document.getElementById('setAdminRole')?.value.trim();
+            const clinicInput = document.getElementById('setClinicName')?.value.trim();
+            const onlinePresence = Boolean(document.getElementById('setOnlinePresence')?.checked);
+            const soundEnabled = Boolean(document.getElementById('setSoundEnabled')?.checked);
+            const confirmArchive = Boolean(document.getElementById('setConfirmArchive')?.checked);
+            const defaultRows = parseInt(document.getElementById('setDefaultRows')?.value || '5', 10);
+
+            if (!nameInput) {
+                showAppToast('Administrator name cannot be empty.');
+                return;
+            }
+
+            localStorage.setItem('admin_profile_data', JSON.stringify({
+                name: nameInput,
+                position: roleInput || 'Administrator Role'
+            }));
+
+            localStorage.setItem('mypetcare_admin_settings', JSON.stringify({
+                clinicName: clinicInput || 'Alaminos City Veterinary Office',
+                onlinePresence,
+                soundEnabled,
+                confirmArchive,
+                defaultRows
+            }));
+
+            loadAdminProfileInfo();
+            publishAdminPresence(onlinePresence);
+            loadAdminAppointmentsTables();
+
+            if (soundEnabled) playSound('success');
+
+            const banner = document.getElementById('settingsSavedBanner');
+            if (banner) {
+                banner.style.display = 'inline-flex';
+                setTimeout(() => {
+                    banner.style.display = 'none';
+                }, 2200);
+            }
+        }
 
         function toggleMobileSidebar() {
             const sidebar = document.getElementById('adminSidebar');
@@ -1074,6 +1919,7 @@
         }
 
         function playSound(type) {
+            if (!getAdminSettings().soundEnabled) return;
             try {
                 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                 const osc = audioCtx.createOscillator();
@@ -1084,23 +1930,21 @@
                 if (type === 'delete') {
                     osc.type = 'sawtooth';
                     osc.frequency.setValueAtTime(220, audioCtx.currentTime);
-                    osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.25);
-                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                    osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.22);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.22);
                     osc.start();
-                    osc.stop(audioCtx.currentTime + 0.25);
+                    osc.stop(audioCtx.currentTime + 0.22);
                 } else if (type === 'success') {
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-                    osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.1);
-                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.frequency.setValueAtTime(660, audioCtx.currentTime + 0.09);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
                     osc.start();
-                    osc.stop(audioCtx.currentTime + 0.3);
+                    osc.stop(audioCtx.currentTime + 0.25);
                 }
-            } catch (e) {
-                console.log('Audio Context not supported or blocked.');
-            }
+            } catch (e) {}
         }
 
         function showCustomConfirm(message, onConfirm) {
@@ -1139,16 +1983,19 @@
             const titles = {
                 'dashboard': 'Dashboard Overview',
                 'appointments': 'Appointments History',
-                'deletedLogs': 'Deleted Appointment Logs Archive',
+                'archiveLogs': 'Appointment Archive',
                 'announcements': 'Clinic Announcements Manager',
                 'clients': 'Registered Clients Directory',
-                'pets': 'Pet Healthcare Records'
+                'pets': 'Pet Healthcare Records',
+                'settings': 'Settings'
             };
             document.getElementById('pageTitle').innerText = titles[tabId];
             if (tabId === 'announcements') loadAdminAnnouncements();
             if (tabId === 'dashboard' || tabId === 'appointments') loadAdminAppointmentsTables();
-            if (tabId === 'deletedLogs') loadDeletedLogsTable();
+            if (tabId === 'archiveLogs') loadArchiveLogsTable();
+            if (tabId === 'clients') filterClientsTable();
             if (tabId === 'pets') loadPetRecordsTable();
+            if (tabId === 'settings') loadAdminSettingsIntoUI();
 
             if (window.innerWidth <= 992) {
                 const sidebar = document.getElementById('adminSidebar');
@@ -1156,6 +2003,23 @@
                     toggleMobileSidebar();
                 }
             }
+        }
+
+        function handleSearchInput(context) {
+            if (context === 'dashboard') dashboardShowAll = false;
+            else if (context === 'appointments') appointmentsShowAll = false;
+            loadAdminAppointmentsTables();
+        }
+
+        function getSearchQuery(inputId) {
+            const el = document.getElementById(inputId);
+            return el ? el.value.trim().toLowerCase() : '';
+        }
+
+        function matchesClientSearch(item, query) {
+            if (!query) return true;
+            const hay = `${item.clientName || ''} ${item.petName || ''} ${item.service || ''}`.toLowerCase();
+            return hay.includes(query);
         }
 
         function loadAdminProfileInfo() {
@@ -1166,34 +2030,6 @@
 
             let initials = profile.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'SA';
             document.getElementById('sidebarAvatar').innerText = initials;
-        }
-
-        function openAdminProfileModal() {
-            let profile = JSON.parse(localStorage.getItem('admin_profile_data') || '{"name": "System Administrator", "position": "Administrator Role"}');
-            document.getElementById('editAdminName').value = profile.name;
-            document.getElementById('editAdminPosition').value = profile.position;
-            document.getElementById('adminProfileModal').style.display = 'flex';
-        }
-
-        function closeAdminProfileModal() {
-            document.getElementById('adminProfileModal').style.display = 'none';
-        }
-
-        function saveAdminProfile() {
-            let name = document.getElementById('editAdminName').value.trim();
-            let position = document.getElementById('editAdminPosition').value.trim();
-
-            if (!name) {
-                alert('Admin name cannot be empty.');
-                return;
-            }
-
-            let profile = { name: name, position: position || 'Administrator Role' };
-            localStorage.setItem('admin_profile_data', JSON.stringify(profile));
-
-            loadAdminProfileInfo();
-            closeAdminProfileModal();
-            alert('Admin profile updated successfully!');
         }
 
         function toggleDashboardSeeMore() {
@@ -1210,14 +2046,14 @@
             currentStatusFilter = status;
 
             document.querySelectorAll('.stat-card').forEach(card => card.classList.remove('active-filter'));
-            if(status === 'Pending') document.getElementById('cardPending').classList.add('active-filter');
-            else if(status === 'Confirmed') document.getElementById('cardConfirmed').classList.add('active-filter');
-            else if(status === 'Cancelled') document.getElementById('cardCancelled').classList.add('active-filter');
+            if (status === 'Pending') document.getElementById('cardPending').classList.add('active-filter');
+            else if (status === 'Confirmed') document.getElementById('cardConfirmed').classList.add('active-filter');
+            else if (status === 'Cancelled') document.getElementById('cardCancelled').classList.add('active-filter');
             else document.getElementById('cardAll').classList.add('active-filter');
 
             const headerLabel = document.getElementById('tableCardHeaderLabel');
             const clearBtn = document.getElementById('clearFilterBtn');
-            if(status === 'All') {
+            if (status === 'All') {
                 headerLabel.innerText = 'Recent Appointments & Activity Updates';
                 clearBtn.style.display = 'none';
             } else {
@@ -1277,13 +2113,313 @@
             });
         }
 
+        function parseAppointmentDateObj(item) {
+            if (item.rawDate) {
+                const d1 = new Date(item.rawDate);
+                if (!isNaN(d1.getTime())) return d1;
+            }
+            if (item.date) {
+                const cleaned = String(item.date).split(' - ')[0].trim();
+                const d2 = new Date(cleaned);
+                if (!isNaN(d2.getTime())) return d2;
+            }
+            if (item.rawTimestamp) {
+                const ms = Number(item.rawTimestamp) / 10000 - 62135596800000;
+                const d3 = new Date(ms);
+                if (!isNaN(d3.getTime())) return d3;
+            }
+            return null;
+        }
+
+        function toDatetimeLocalValue(dateObj) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+        }
+
+        function formatReadableDateTime(dateObj) {
+            return dateObj.toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit'
+            });
+        }
+
+        function setChartType(type) {
+            activeChartType = type === 'line' ? 'line' : 'bar';
+            const barBtn = document.getElementById('btnChartBar');
+            const lineBtn = document.getElementById('btnChartLine');
+            if (barBtn) barBtn.classList.toggle('active', activeChartType === 'bar');
+            if (lineBtn) lineBtn.classList.toggle('active', activeChartType === 'line');
+            updateBookingAnalyticsChart();
+        }
+
+        function handleAnalyticsPresetChange() {
+            const mode = document.getElementById('analyticsRangeSelect')?.value || 'nov-jan';
+            const now = new Date();
+            const startInput = document.getElementById('customStartDateTime');
+            const endInput = document.getElementById('customEndDateTime');
+
+            if (mode === 'nov-jan') {
+                const novYear = now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear();
+                const janYear = novYear + 1;
+                if (startInput) startInput.value = toDatetimeLocalValue(new Date(novYear, 10, 1, 0, 0));
+                if (endInput) endInput.value = toDatetimeLocalValue(new Date(janYear, 0, 31, 23, 59));
+            } else if (mode === 'last-14-days') {
+                const start14 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13, 0, 0);
+                const end14 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59);
+                if (startInput) startInput.value = toDatetimeLocalValue(start14);
+                if (endInput) endInput.value = toDatetimeLocalValue(end14);
+            } else if (mode === 'all-months') {
+                if (startInput) startInput.value = toDatetimeLocalValue(new Date(now.getFullYear(), 0, 1, 0, 0));
+                if (endInput) endInput.value = toDatetimeLocalValue(new Date(now.getFullYear(), 11, 31, 23, 59));
+            }
+
+            updateBookingAnalyticsChart();
+        }
+
+        function applyCustomDateTimeRange() {
+            const selectEl = document.getElementById('analyticsRangeSelect');
+            if (selectEl) selectEl.value = 'custom';
+            updateBookingAnalyticsChart();
+        }
+
+        function updateBookingAnalyticsChart(records) {
+            const allRecords = records || window.__latestAllAppointments || [];
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            const canvas = document.getElementById('bookingsAnalyticsChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+
+            const startInput = document.getElementById('customStartDateTime');
+            const endInput = document.getElementById('customEndDateTime');
+
+            if (startInput && endInput && (!startInput.value || !endInput.value)) {
+                const novYear = currentMonth < 2 ? currentYear - 1 : currentYear;
+                const janYear = novYear + 1;
+                startInput.value = toDatetimeLocalValue(new Date(novYear, 10, 1, 0, 0));
+                endInput.value = toDatetimeLocalValue(new Date(janYear, 0, 31, 23, 59));
+            }
+
+            let startDt = startInput && startInput.value ? new Date(startInput.value) : new Date(currentYear, 10, 1, 0, 0);
+            let endDt = endInput && endInput.value ? new Date(endInput.value) : new Date(currentYear + 1, 0, 31, 23, 59);
+
+            if (startDt > endDt) {
+                const temp = startDt;
+                startDt = endDt;
+                endDt = temp;
+            }
+
+            const bannerEl = document.getElementById('enteredTimeRangeBanner');
+            if (bannerEl) {
+                bannerEl.innerHTML = `Entered Time Range: <strong style="color: var(--primary-accent);">${escapeHtml(formatReadableDateTime(startDt))}</strong> &rarr; <strong style="color: var(--primary-accent);">${escapeHtml(formatReadableDateTime(endDt))}</strong>`;
+            }
+
+            const inRangeRecords = allRecords.filter(item => {
+                const dt = parseAppointmentDateObj(item);
+                if (!dt) return false;
+                return dt >= startDt && dt <= endDt;
+            });
+
+            const diffDays = Math.max(1, Math.ceil((endDt - startDt) / (1000 * 60 * 60 * 24)));
+            let labels = [];
+            let counts = [];
+            let chartLabel = 'Bookings';
+
+            if (diffDays <= 2) {
+                const cursor = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate(), startDt.getHours(), 0, 0);
+                const endHour = new Date(endDt.getFullYear(), endDt.getMonth(), endDt.getDate(), endDt.getHours(), 59, 59);
+                const buckets = [];
+
+                while (cursor <= endHour && buckets.length < 48) {
+                    const hStart = new Date(cursor);
+                    const hEnd = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), cursor.getHours(), 59, 59, 999);
+                    buckets.push({
+                        start: hStart,
+                        end: hEnd,
+                        label: hStart.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+                        count: 0
+                    });
+                    cursor.setHours(cursor.getHours() + 1);
+                }
+
+                inRangeRecords.forEach(item => {
+                    const dt = parseAppointmentDateObj(item);
+                    if (!dt) return;
+                    const b = buckets.find(bk => dt >= bk.start && dt <= bk.end);
+                    if (b) b.count++;
+                });
+
+                labels = buckets.map(b => b.label);
+                counts = buckets.map(b => b.count);
+                chartLabel = 'Bookings (Hourly)';
+            } else if (diffDays <= 62) {
+                const cursor = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate(), 0, 0, 0);
+                const lastDay = new Date(endDt.getFullYear(), endDt.getMonth(), endDt.getDate(), 23, 59, 59, 999);
+                const buckets = [];
+
+                while (cursor <= lastDay && buckets.length < 62) {
+                    const dStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 0, 0, 0, 0);
+                    const dEnd = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 23, 59, 59, 999);
+                    buckets.push({
+                        start: dStart,
+                        end: dEnd,
+                        label: dStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                        count: 0
+                    });
+                    cursor.setDate(cursor.getDate() + 1);
+                }
+
+                inRangeRecords.forEach(item => {
+                    const dt = parseAppointmentDateObj(item);
+                    if (!dt) return;
+                    const b = buckets.find(bk => dt >= bk.start && dt <= bk.end);
+                    if (b) b.count++;
+                });
+
+                labels = buckets.map(b => b.label);
+                counts = buckets.map(b => b.count);
+                chartLabel = 'Bookings (Daily)';
+            } else {
+                const cursor = new Date(startDt.getFullYear(), startDt.getMonth(), 1, 0, 0, 0, 0);
+                const lastMonth = new Date(endDt.getFullYear(), endDt.getMonth(), 1, 0, 0, 0, 0);
+                const buckets = [];
+
+                while (cursor <= lastMonth && buckets.length < 24) {
+                    const mStart = new Date(cursor.getFullYear(), cursor.getMonth(), 1, 0, 0, 0, 0);
+                    const mEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0, 23, 59, 59, 999);
+                    buckets.push({
+                        start: mStart,
+                        end: mEnd,
+                        label: mStart.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+                        count: 0
+                    });
+                    cursor.setMonth(cursor.getMonth() + 1);
+                }
+
+                inRangeRecords.forEach(item => {
+                    const dt = parseAppointmentDateObj(item);
+                    if (!dt) return;
+                    const b = buckets.find(bk => dt >= bk.start && dt <= bk.end);
+                    if (b) b.count++;
+                });
+
+                labels = buckets.map(b => b.label);
+                counts = buckets.map(b => b.count);
+                chartLabel = 'Bookings (Monthly)';
+            }
+
+            const ctx = canvas.getContext('2d');
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const accentColor = isDark ? '#38bdf8' : '#0284c7';
+            const secondaryColor = isDark ? '#a855f7' : '#0d9488';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.11)' : 'rgba(100, 116, 139, 0.14)';
+            const tickColor = isDark ? '#94a3b8' : '#64748b';
+
+            const fillGradient = ctx.createLinearGradient(0, 0, 0, 260);
+            if (isDark) {
+                fillGradient.addColorStop(0, 'rgba(56, 189, 248, 0.65)');
+                fillGradient.addColorStop(1, 'rgba(168, 85, 247, 0.08)');
+            } else {
+                fillGradient.addColorStop(0, 'rgba(2, 132, 199, 0.62)');
+                fillGradient.addColorStop(1, 'rgba(13, 148, 136, 0.08)');
+            }
+
+            if (bookingsChartInstance) {
+                bookingsChartInstance.destroy();
+            }
+
+            const isLine = activeChartType === 'line';
+
+            bookingsChartInstance = new Chart(ctx, {
+                type: isLine ? 'line' : 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: chartLabel,
+                        data: counts,
+                        backgroundColor: fillGradient,
+                        borderColor: accentColor,
+                        hoverBackgroundColor: isLine ? accentColor : secondaryColor,
+                        hoverBorderColor: '#ffffff',
+                        borderWidth: isLine ? 2.5 : 1.5,
+                        borderRadius: isLine ? 0 : 7,
+                        borderSkipped: 'bottom',
+                        maxBarThickness: 44,
+                        tension: 0.35,
+                        fill: isLine,
+                        pointRadius: isLine ? 4 : 0,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: accentColor,
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    animation: {
+                        duration: 600,
+                        easing: 'easeOutQuart'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            labels: {
+                                color: tickColor,
+                                font: { size: 12, weight: 500 },
+                                usePointStyle: true,
+                                boxWidth: 8
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            backgroundColor: '#0f172a',
+                            titleColor: '#f8fafc',
+                            bodyColor: '#e2e8f0',
+                            borderColor: accentColor,
+                            borderWidth: 1,
+                            padding: 10,
+                            cornerRadius: 8
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { size: 11.5 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0,
+                                color: tickColor,
+                                font: { size: 11.5 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         function loadAdminAppointmentsTables() {
+            const settings = getAdminSettings();
+            const defaultRowLimit = Number(settings.defaultRows) || 5;
+
             let serverAppointments = [];
             @if (appointments.Any())
             {
                     foreach (var item in appointments)
                     {
-                            @:serverAppointments.push({ id: '@item.Id', rawTimestamp: @item.AppointmentDate.Ticks, clientName: '@item.ClientName', petName: '@item.PetName', service: '@item.Service', date: '@item.AppointmentDate.ToString("MMM dd, yyyy - hh:mm tt")', status: '@item.Status' });
+                            @:serverAppointments.push({ id: '@item.Id', rawDate: '@item.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss")', rawTimestamp: @item.AppointmentDate.Ticks, clientName: '@item.ClientName', petName: '@item.PetName', service: '@item.Service', date: '@item.AppointmentDate.ToString("MMM dd, yyyy - hh:mm tt")', status: '@item.Status' });
                     }
             }
 
@@ -1302,17 +2438,17 @@
                     try {
                         let clientOverrides = JSON.parse(localStorage.getItem(key) || '{}');
                         Object.assign(combinedOverrides, clientOverrides);
-                    } catch(e) {}
+                    } catch (e) {}
                 }
             }
 
             let deletedIds = JSON.parse(localStorage.getItem('admin_deleted_appointment_ids') || '[]');
 
             let combinedMap = {};
-            serverAppointments.forEach(item => { if(!deletedIds.includes(String(item.id))) combinedMap[item.id] = item; });
+            serverAppointments.forEach(item => { if (!deletedIds.includes(String(item.id))) combinedMap[item.id] = item; });
             localSchedules.forEach(item => {
-                if(!item.rawTimestamp) item.rawTimestamp = new Date(item.rawDate || Date.now()).getTime();
-                if(!deletedIds.includes(String(item.id))) combinedMap[item.id] = item;
+                if (!item.rawTimestamp) item.rawTimestamp = new Date(item.rawDate || Date.now()).getTime();
+                if (!deletedIds.includes(String(item.id))) combinedMap[item.id] = item;
             });
 
             let allRecords = Object.values(combinedMap).map(item => {
@@ -1323,11 +2459,15 @@
                     }
                     if (combinedOverrides[item.id].date) {
                         item.date = combinedOverrides[item.id].date;
+                        item.rawDate = combinedOverrides[item.id].rawDate || item.rawDate;
                         item.rawTimestamp = new Date(combinedOverrides[item.id].rawDate || combinedOverrides[item.id].date).getTime();
                     }
                 }
                 return item;
             });
+
+            window.__latestAllAppointments = allRecords;
+            updateBookingAnalyticsChart(allRecords);
 
             let pCount = 0, cCount = 0, canCount = 0;
             allRecords.forEach(a => {
@@ -1352,7 +2492,10 @@
                 });
             }
 
-            let dashRecords = [...filteredRecords];
+            const dashSearchQuery = getSearchQuery('dashboardClientSearch');
+            const dashFiltered = filteredRecords.filter(a => matchesClientSearch(a, dashSearchQuery));
+
+            let dashRecords = [...dashFiltered];
             dashRecords.sort((a, b) => {
                 let valA, valB;
                 if (dashboardSortCol === 'date') {
@@ -1373,54 +2516,60 @@
             if (dashboardBody) {
                 dashboardBody.innerHTML = '';
                 if (dashRecords.length > 0) {
-                    let limit = dashboardShowAll ? dashRecords.length : 5;
+                    let limit = dashboardShowAll ? dashRecords.length : defaultRowLimit;
                     let visibleList = dashRecords.slice(0, limit);
 
                     visibleList.forEach(item => {
                         let badgeClass = (item.status || 'pending').toLowerCase();
-                        let reasonDisplay = item.reason ? `<br><small style="color: #f87171; font-size: 11px;"><i class="fa-solid fa-triangle-exclamation"></i> Reason: ${item.reason}</small>` : '';
+                        let reasonDisplay = item.reason ? `<br><small style="color: #f87171; font-size: 11px;">Reason: ${escapeHtml(item.reason)}</small>` : '';
                         let actionHtml = '';
 
                         if (item.status && item.status.toLowerCase() === 'pending') {
                             actionHtml = `
                                 <button class="btn-action btn-approve" onclick="updateStatus('${item.id}', 'Confirmed')">Approve</button>
                                 <button class="btn-action btn-reject" onclick="updateStatus('${item.id}', 'Rejected')">Reject</button>
-                                <button class="btn-action btn-delete" onclick="promptDeleteAppointment('${item.id}')" title="Delete Record"><i class="fa-solid fa-trash"></i></button>
+                                <button class="btn-action btn-delete" onclick="promptArchiveAppointment('${item.id}')" title="Move to Archive"><i class="fa-solid fa-box-archive"></i></button>
                             `;
                         } else {
                             actionHtml = `
-                                <button class="btn-action btn-delete" onclick="promptDeleteAppointment('${item.id}')" title="Delete Record"><i class="fa-solid fa-trash"></i> Delete</button>
+                                <button class="btn-action btn-delete" onclick="promptArchiveAppointment('${item.id}')" title="Move to Archive"><i class="fa-solid fa-box-archive"></i> Archive</button>
                             `;
                         }
 
                         dashboardBody.innerHTML += `
                             <tr>
-                                <td><strong>${item.clientName}</strong></td>
-                                <td>${item.petName}</td>
-                                <td>${item.service}</td>
-                                <td>${item.date}</td>
-                                <td><span class="badge badge-${badgeClass}">${item.status}</span>${reasonDisplay}</td>
+                                <td><strong>${escapeHtml(item.clientName || '')}</strong></td>
+                                <td>${escapeHtml(item.petName || '')}</td>
+                                <td>${escapeHtml(item.service || '')}</td>
+                                <td>${escapeHtml(item.date || '')}</td>
+                                <td><span class="badge badge-${badgeClass}">${escapeHtml(item.status || 'Pending')}</span>${reasonDisplay}</td>
                                 <td>${actionHtml}</td>
                             </tr>
                         `;
                     });
 
-                    if (dashRecords.length > 5 && currentStatusFilter === 'All') {
+                    if (dashRecords.length > defaultRowLimit && currentStatusFilter === 'All') {
                         dashboardSeeMoreContainer.innerHTML = `
                             <button class="see-more-toggle" onclick="toggleDashboardSeeMore()">
-                                ${dashboardShowAll ? 'See Less ▲' : `See More (${dashRecords.length - 5} more) ▼`}
+                                ${dashboardShowAll ? 'See Less' : `See More (${dashRecords.length - defaultRowLimit} more)`}
                             </button>
                         `;
                     } else {
                         dashboardSeeMoreContainer.innerHTML = '';
                     }
                 } else {
-                    dashboardBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No appointment records found for this filter.</td></tr>`;
+                    const emptyMsg = dashSearchQuery
+                        ? `No appointments found matching "${escapeHtml(dashSearchQuery)}".`
+                        : 'No appointment records found for this filter.';
+                    dashboardBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">${emptyMsg}</td></tr>`;
                     dashboardSeeMoreContainer.innerHTML = '';
                 }
             }
 
-            let apptRecords = [...allRecords];
+            const apptSearchQuery = getSearchQuery('appointmentsClientSearch');
+            const apptFiltered = allRecords.filter(a => matchesClientSearch(a, apptSearchQuery));
+
+            let apptRecords = [...apptFiltered];
             apptRecords.sort((a, b) => {
                 let valA, valB;
                 if (appointmentsSortCol === 'date') {
@@ -1446,17 +2595,17 @@
 
                     visibleApptList.forEach(item => {
                         let badgeClass = (item.status || 'pending').toLowerCase();
-                        let reasonDisplay = item.reason ? `<br><small style="color: #f87171; font-size: 11px;"><i class="fa-solid fa-triangle-exclamation"></i> Reason: ${item.reason}</small>` : '';
+                        let reasonDisplay = item.reason ? `<br><small style="color: #f87171; font-size: 11px;">Reason: ${escapeHtml(item.reason)}</small>` : '';
                         allAppointmentsBody.innerHTML += `
                             <tr>
-                                <td>#APT-${item.id}</td>
-                                <td><strong>${item.clientName}</strong></td>
-                                <td>${item.petName}</td>
-                                <td>${item.service}</td>
-                                <td>${item.date}</td>
-                                <td><span class="badge badge-${badgeClass}">${item.status}</span>${reasonDisplay}</td>
+                                <td>#APT-${escapeHtml(String(item.id || ''))}</td>
+                                <td><strong>${escapeHtml(item.clientName || '')}</strong></td>
+                                <td>${escapeHtml(item.petName || '')}</td>
+                                <td>${escapeHtml(item.service || '')}</td>
+                                <td>${escapeHtml(item.date || '')}</td>
+                                <td><span class="badge badge-${badgeClass}">${escapeHtml(item.status || 'Pending')}</span>${reasonDisplay}</td>
                                 <td>
-                                    <button class="btn-action btn-delete" onclick="promptDeleteAppointment('${item.id}')" title="Delete Record"><i class="fa-solid fa-trash"></i> Delete</button>
+                                    <button class="btn-action btn-delete" onclick="promptArchiveAppointment('${item.id}')" title="Move to Archive"><i class="fa-solid fa-box-archive"></i> Archive</button>
                                 </td>
                             </tr>
                         `;
@@ -1465,26 +2614,34 @@
                     if (apptRecords.length > 8) {
                         appointmentsSeeMoreContainer.innerHTML = `
                             <button class="see-more-toggle" onclick="toggleAppointmentsSeeMore()">
-                                ${appointmentsShowAll ? 'See Less ▲' : `See More (${apptRecords.length - 8} more) ▼`}
+                                ${appointmentsShowAll ? 'See Less' : `See More (${apptRecords.length - 8} more)`}
                             </button>
                         `;
                     } else {
                         appointmentsSeeMoreContainer.innerHTML = '';
                     }
                 } else {
-                    allAppointmentsBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">No clinic appointments recorded.</td></tr>`;
+                    const emptyApptMsg = apptSearchQuery
+                        ? `No clinic appointments found matching "${escapeHtml(apptSearchQuery)}".`
+                        : 'No clinic appointments recorded.';
+                    allAppointmentsBody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">${emptyApptMsg}</td></tr>`;
                     appointmentsSeeMoreContainer.innerHTML = '';
                 }
             }
         }
 
-        function promptDeleteAppointment(id) {
-            showCustomConfirm('Are you sure you want to delete this appointment? It will be archived in Deleted Logs.', () => {
-                deleteAppointmentAction(id);
+        function promptArchiveAppointment(id) {
+            if (!getAdminSettings().confirmArchive) {
+                playSound('success');
+                archiveAppointmentAction(id);
+                return;
+            }
+            showCustomConfirm('Move this appointment record to the Archive?', () => {
+                archiveAppointmentAction(id);
             });
         }
 
-        function deleteAppointmentAction(id) {
+        function archiveAppointmentAction(id) {
             let serverAppointments = [];
             @if (appointments.Any())
             {
@@ -1497,57 +2654,92 @@
             let all = [...serverAppointments, ...localSchedules];
             let target = all.find(a => String(a.id) === String(id));
 
-            let deletedArchive = JSON.parse(localStorage.getItem('admin_deleted_appointment_logs') || '[]');
-            let deletedIds = JSON.parse(localStorage.getItem('admin_deleted_appointment_ids') || '[]');
+            let archiveList = JSON.parse(localStorage.getItem('admin_deleted_appointment_logs') || '[]');
+            let archivedIds = JSON.parse(localStorage.getItem('admin_deleted_appointment_ids') || '[]');
 
             if (target) {
                 target.deletedAt = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-                deletedArchive.unshift(target);
+                archiveList.unshift(target);
             }
-            if (!deletedIds.includes(String(id))) {
-                deletedIds.push(String(id));
+            if (!archivedIds.includes(String(id))) {
+                archivedIds.push(String(id));
             }
 
-            localStorage.setItem('admin_deleted_appointment_logs', JSON.stringify(deletedArchive));
-            localStorage.setItem('admin_deleted_appointment_ids', JSON.stringify(deletedIds));
+            localStorage.setItem('admin_deleted_appointment_logs', JSON.stringify(archiveList));
+            localStorage.setItem('admin_deleted_appointment_ids', JSON.stringify(archivedIds));
 
             loadAdminAppointmentsTables();
-            loadDeletedLogsTable();
+            loadArchiveLogsTable();
             loadPetRecordsTable();
         }
 
-        function loadDeletedLogsTable() {
-            let deletedArchive = JSON.parse(localStorage.getItem('admin_deleted_appointment_logs') || '[]');
-            let tbody = document.getElementById('dynamicDeletedLogsBody');
+        function loadArchiveLogsTable() {
+            let archiveList = JSON.parse(localStorage.getItem('admin_deleted_appointment_logs') || '[]');
+            const searchQuery = getSearchQuery('archiveClientSearch');
+            const filteredArchive = archiveList.filter(item => matchesClientSearch(item, searchQuery));
+
+            let tbody = document.getElementById('dynamicArchiveLogsBody');
 
             if (tbody) {
                 tbody.innerHTML = '';
-                if (deletedArchive.length > 0) {
-                    deletedArchive.forEach(item => {
+                if (filteredArchive.length > 0) {
+                    filteredArchive.forEach(item => {
                         let badgeClass = (item.status || 'pending').toLowerCase();
-                        let reasonDisplay = item.reason ? `<br><small style="color: #f87171; font-size: 11px;">Reason: ${item.reason}</small>` : '';
+                        let reasonDisplay = item.reason ? `<br><small style="color: #f87171; font-size: 11px;">Reason: ${escapeHtml(item.reason)}</small>` : '';
                         tbody.innerHTML += `
                             <tr>
-                                <td><strong>${item.clientName}</strong></td>
-                                <td>${item.petName}</td>
-                                <td>${item.service}</td>
-                                <td>${item.date || item.rawDate || 'N/A'}</td>
-                                <td><span class="badge badge-${badgeClass}">${item.status || 'Unknown'}</span>${reasonDisplay}</td>
-                                <td style="color: var(--text-muted); font-size: 12px;">${item.deletedAt || 'Just now'}</td>
+                                <td><strong>${escapeHtml(item.clientName || '')}</strong></td>
+                                <td>${escapeHtml(item.petName || '')}</td>
+                                <td>${escapeHtml(item.service || '')}</td>
+                                <td>${escapeHtml(item.date || item.rawDate || 'N/A')}</td>
+                                <td><span class="badge badge-${badgeClass}">${escapeHtml(item.status || 'Unknown')}</span>${reasonDisplay}</td>
+                                <td style="color: var(--text-muted); font-size: 12px;">${escapeHtml(item.deletedAt || 'Just now')}</td>
                             </tr>
                         `;
                     });
                 } else {
-                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No deleted appointment records found in archive.</td></tr>`;
+                    const emptyMsg = searchQuery
+                        ? `No archived records found matching "${escapeHtml(searchQuery)}".`
+                        : 'No archived appointment records found.';
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">${emptyMsg}</td></tr>`;
                 }
             }
         }
 
-        function clearDeletedLogsArchive() {
-            showCustomConfirm('Are you sure you want to clear all archived deleted logs?', () => {
-                localStorage.removeItem('admin_deleted_appointment_logs');
-                loadDeletedLogsTable();
+        function filterClientsTable() {
+            const query = getSearchQuery('clientsDirectorySearch');
+            const table = document.getElementById('clientsDirectoryTable');
+            if (!table) return;
+
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr[data-client-search]'));
+            if (rows.length === 0) return;
+
+            let visibleCount = 0;
+            rows.forEach(row => {
+                const text = row.getAttribute('data-client-search') || '';
+                const show = !query || text.includes(query);
+                row.style.display = show ? '' : 'none';
+                if (show) visibleCount++;
             });
+
+            let noMatchRow = document.getElementById('noClientsSearchMatchRow');
+            if (visibleCount === 0) {
+                if (!noMatchRow) {
+                    noMatchRow = document.createElement('tr');
+                    noMatchRow.id = 'noClientsSearchMatchRow';
+                    tbody.appendChild(noMatchRow);
+                }
+                noMatchRow.innerHTML = `<td colspan="4" style="text-align: center; color: var(--text-muted); padding: 24px;">No registered clients found matching "${escapeHtml(query)}".</td>`;
+                noMatchRow.style.display = '';
+            } else if (noMatchRow) {
+                noMatchRow.style.display = 'none';
+            }
+        }
+
+        function isUnhealthyStatus(statusStr) {
+            const s = String(statusStr || '').toLowerCase();
+            return s.includes('not healthy') || s.includes('unhealthy') || s.includes('critical');
         }
 
         function loadPetRecordsTable() {
@@ -1574,15 +2766,15 @@
                     try {
                         let clientOverrides = JSON.parse(localStorage.getItem(key) || '{}');
                         Object.assign(combinedOverrides, clientOverrides);
-                    } catch(e) {}
+                    } catch (e) {}
                 }
             }
 
             let petHealthRecords = JSON.parse(localStorage.getItem('vet_pet_health_records') || '{}');
 
             let combinedMap = {};
-            serverAppointments.forEach(item => { if(!deletedIds.includes(String(item.id))) combinedMap[item.id] = item; });
-            localSchedules.forEach(item => { if(!deletedIds.includes(String(item.id))) combinedMap[item.id] = item; });
+            serverAppointments.forEach(item => { if (!deletedIds.includes(String(item.id))) combinedMap[item.id] = item; });
+            localSchedules.forEach(item => { if (!deletedIds.includes(String(item.id))) combinedMap[item.id] = item; });
 
             let allRecords = Object.values(combinedMap).map(item => {
                 if (item.id && combinedOverrides[item.id]) {
@@ -1595,6 +2787,9 @@
                 let s = (a.status || '').toLowerCase();
                 return s === 'confirmed' || s === 'approved' || s === 'completed';
             });
+
+            const searchQuery = getSearchQuery('petsClientSearch');
+            completedAppointments = completedAppointments.filter(a => matchesClientSearch(a, searchQuery));
 
             completedAppointments.sort((a, b) => {
                 let valA = (a[petsSortCol] || '').toLowerCase();
@@ -1611,36 +2806,83 @@
                     completedAppointments.forEach(item => {
                         let recordKey = item.id || (item.petName + '_' + item.clientName);
                         let healthInfo = petHealthRecords[recordKey] || {
+                            healthStatus: 'Healthy',
                             diagnosis: 'Healthy / Routine Check-up Completed',
-                            vaccines: 'Anti-Rabies / Service Verified'
+                            vaccines: 'Anti-Rabies / Service Verified',
+                            nextAppointment: 'Not scheduled yet'
                         };
+
+                        const statusLabel = healthInfo.healthStatus || 'Healthy';
+                        const badgeClass = isUnhealthyStatus(statusLabel)
+                            ? 'badge-rejected'
+                            : (statusLabel === 'Needs Checkup' || statusLabel === 'Recovering')
+                                ? 'badge-pending'
+                                : 'badge-approved';
+                        const nextApptText = healthInfo.nextAppointment || 'Not scheduled yet';
 
                         petRecordsBody.innerHTML += `
                             <tr>
-                                <td><strong>${item.petName}</strong></td>
-                                <td>${item.clientName}</td>
-                                <td><span style="color: var(--primary-accent); font-weight: 500;">${item.service}</span></td>
-                                <td>${healthInfo.diagnosis}</td>
-                                <td><span class="badge badge-approved">${healthInfo.vaccines}</span></td>
+                                <td><strong>${escapeHtml(item.petName || '')}</strong></td>
+                                <td>${escapeHtml(item.clientName || '')}</td>
                                 <td>
-                                    <button class="btn-action btn-primary-custom" onclick="openVetModal('${item.id || ''}', '${item.petName}', '${item.clientName}', '${healthInfo.diagnosis}', '${healthInfo.vaccines}')">
-                                        <i class="fa-solid fa-notes-medical" style="margin-right: 3px;"></i> Update
+                                    <span class="badge ${badgeClass}">${escapeHtml(statusLabel)}</span>
+                                    <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">${escapeHtml(healthInfo.diagnosis || '')}</div>
+                                </td>
+                                <td><span style="color: var(--primary-accent); font-weight: 500;">${escapeHtml(healthInfo.vaccines || '')}</span></td>
+                                <td>${escapeHtml(nextApptText)}</td>
+                                <td>
+                                    <button class="btn-action btn-primary-custom" onclick="openVetModal('${escapeHtml(recordKey)}', '${escapeHtml(item.petName || '')}', '${escapeHtml(item.clientName || '')}', '${escapeHtml(statusLabel)}', '${escapeHtml(healthInfo.diagnosis || '')}', '${escapeHtml(healthInfo.vaccines || '')}', '${escapeHtml(nextApptText)}')">
+                                        Update Health
                                     </button>
                                 </td>
                             </tr>
                         `;
                     });
                 } else {
-                    petRecordsBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No completed or confirmed appointments available for pet record updates yet.</td></tr>`;
+                    const emptyPetMsg = searchQuery
+                        ? `No pet records found matching "${escapeHtml(searchQuery)}".`
+                        : 'No completed or confirmed appointments available for pet record updates yet.';
+                    petRecordsBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">${emptyPetMsg}</td></tr>`;
                 }
             }
         }
 
-        function openVetModal(id, petName, owner, diagnosis, vaccines) {
-            document.getElementById('modalPetKey').value = id;
-            document.getElementById('displayPetName').value = petName + " (Owner: " + owner + ")";
-            document.getElementById('modalDiagnosis').value = diagnosis;
-            document.getElementById('modalVaccines').value = vaccines;
+        function selectHealthStatus(status) {
+            document.getElementById('modalHealthStatus').value = status;
+
+            const badge = document.getElementById('modalLiveBadge');
+            if (badge) {
+                badge.innerText = status;
+                if (isUnhealthyStatus(status)) {
+                    badge.className = 'badge badge-rejected';
+                } else if (status === 'Needs Checkup' || status === 'Recovering') {
+                    badge.className = 'badge badge-pending';
+                } else {
+                    badge.className = 'badge badge-approved';
+                }
+            }
+
+            document.querySelectorAll('.status-pill-option').forEach(btn => {
+                btn.classList.remove('active-healthy', 'active-unhealthy', 'active-checkup');
+                if (btn.getAttribute('data-status') === status) {
+                    if (isUnhealthyStatus(status)) btn.classList.add('active-unhealthy');
+                    else if (status === 'Needs Checkup' || status === 'Recovering') btn.classList.add('active-checkup');
+                    else btn.classList.add('active-healthy');
+                }
+            });
+        }
+
+        function openVetModal(key, petName, owner, healthStatus, diagnosis, vaccines, nextAppointment) {
+            document.getElementById('modalPetKey').value = key;
+            document.getElementById('modalPetNameRaw').value = petName;
+            document.getElementById('modalClientNameRaw').value = owner;
+            document.getElementById('displayPetTitle').innerText = petName;
+            document.getElementById('displayOwnerSub').innerText = 'Owner: ' + owner;
+            document.getElementById('modalDiagnosis').value = diagnosis || '';
+            document.getElementById('modalVaccines').value = vaccines || '';
+            document.getElementById('modalNextAppointment').value = (nextAppointment && nextAppointment !== 'Not scheduled yet') ? nextAppointment : '';
+
+            selectHealthStatus(healthStatus || 'Healthy');
             document.getElementById('vetModal').style.display = 'flex';
         }
 
@@ -1648,24 +2890,102 @@
             document.getElementById('vetModal').style.display = 'none';
         }
 
-        function saveHealthRecord() {
+        function syncHealthToClientStore(clientName, petName, healthStatus, diagnosis, vaccines, nextAppointment) {
+            const clientKey = clientName
+                ? String(clientName).trim().replace(/\s+/g, '_').toLowerCase()
+                : 'default_client';
+            const cleanPetName = String(petName || '').split('(')[0].trim();
+            const petKey = cleanPetName.toLowerCase();
+            if (!petKey) return;
+
+            const storageKey = 'pet_health_records_' + clientKey;
+            let currentMap = {};
+            try {
+                currentMap = JSON.parse(localStorage.getItem(storageKey) || '{}');
+            } catch (e) {
+                currentMap = {};
+            }
+
+            const doctorName = getAdminIdentity().name;
+            const summaryParts = [
+                diagnosis,
+                vaccines ? 'Care: ' + vaccines : '',
+                nextAppointment ? 'Next Appointment: ' + nextAppointment : ''
+            ].filter(Boolean);
+
+            currentMap[petKey] = {
+                petName: cleanPetName,
+                status: healthStatus || 'Healthy',
+                diagnosis: diagnosis || '',
+                vaccines: vaccines || '',
+                nextAppointment: nextAppointment || '',
+                notes: summaryParts.join(' • ') || 'Health confirmed by clinic.',
+                doctorName: doctorName,
+                updatedAt: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            };
+
+            localStorage.setItem(storageKey, JSON.stringify(currentMap));
+
+            if (healthSyncChannel) {
+                healthSyncChannel.postMessage({
+                    type: 'HEALTH_UPDATED',
+                    clientKey: clientKey,
+                    petName: cleanPetName
+                });
+            }
+        }
+
+            async function saveHealthRecord() {
             let key = document.getElementById('modalPetKey').value;
+            let petName = document.getElementById('modalPetNameRaw').value;
+            let clientName = document.getElementById('modalClientNameRaw').value;
+            let healthStatus = document.getElementById('modalHealthStatus').value || 'Healthy';
             let diagnosis = document.getElementById('modalDiagnosis').value.trim();
             let vaccines = document.getElementById('modalVaccines').value.trim();
+            let nextAppointment = document.getElementById('modalNextAppointment').value.trim();
+
+
 
             if (!key) {
-                alert('Invalid record identifier.');
+                showAppToast('Invalid record identifier.');
                 return;
             }
 
             let petHealthRecords = JSON.parse(localStorage.getItem('vet_pet_health_records') || '{}');
-            petHealthRecords[key] = { diagnosis, vaccines };
+            petHealthRecords[key] = { healthStatus, diagnosis, vaccines, nextAppointment };
             localStorage.setItem('vet_pet_health_records', JSON.stringify(petHealthRecords));
 
+            syncHealthToClientStore(clientName, petName, healthStatus, diagnosis, vaccines, nextAppointment);
+
+                  try {
+            const res = await fetch('/Admin/SavePetHealthRecord', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    petName: petName,
+                    ownerName: clientName,
+                    healthStatus: healthStatus,
+                    diagnosis: diagnosis,
+                    vaccinesGiven: vaccines,
+                    nextAppointmentNotes: nextAppointment || '',
+                    treatmentNotes: nextAppointment ? `Next Appointment: ${nextAppointment}` : ''
+                })
+            });
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.success === false) {
+                showAppToast('Save failed: ' + (data.message || res.status));
+                return;
+            }
+        } catch (err) {
+            showAppToast('Request error: ' + err.message);
+            return;
+        }
+
             playSound('success');
-            alert('Pet health record successfully updated by veterinarian!');
             closeVetModal();
             loadPetRecordsTable();
+            showAppToast('Pet health, status, and next appointment synced to client.');
         }
 
         const themeToggleBtn = document.getElementById('themeToggle');
@@ -1692,6 +3012,7 @@
                 themeIcon.className = 'fa-solid fa-sun';
                 themeText.innerText = 'Light Mode';
             }
+            updateBookingAnalyticsChart();
         });
 
         async function updateStatus(id, newStatus) {
@@ -1716,19 +3037,17 @@
             }
 
             try {
-                await fetch('/Home/UpdateAppointmentStatus', {
+                await fetch('/Admin/UpdateAppointmentStatus', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ id: id, status: newStatus })
                 });
-
-                loadAdminAppointmentsTables();
-                loadPetRecordsTable();
             } catch (err) {
                 console.error(err);
-                loadAdminAppointmentsTables();
-                loadPetRecordsTable();
             }
+
+            loadAdminAppointmentsTables();
+            loadPetRecordsTable();
         }
 
         function postAnnouncement(e) {
@@ -1742,7 +3061,7 @@
             localStorage.setItem('clinic_announcements', JSON.stringify(list));
 
             playSound('success');
-            alert('Announcement published successfully!');
+            showAppToast('Announcement published successfully!');
             document.getElementById('annTitle').value = '';
             document.getElementById('annContent').value = '';
             loadAdminAnnouncements();
@@ -1755,15 +3074,28 @@
                 localStorage.setItem('clinic_announcements', JSON.stringify(list));
             }
 
+            const query = getSearchQuery('announcementsClientSearch');
             const container = document.getElementById('adminAnnouncementsList');
             container.innerHTML = '';
+
+            const filtered = list.filter(ann => {
+                if (!query) return true;
+                return `${ann.title || ''} ${ann.content || ''} ${ann.date || ''}`.toLowerCase().includes(query);
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 20px; font-size: 13px;">No announcements found matching "${escapeHtml(query)}".</div>`;
+                return;
+            }
+
             list.forEach((ann, idx) => {
+                if (query && !`${ann.title || ''} ${ann.content || ''} ${ann.date || ''}`.toLowerCase().includes(query)) return;
                 container.innerHTML += `
                     <div style="background: var(--bg-main); padding: 14px; border-radius: 8px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
                         <div>
-                            <strong style="color: var(--text-heading); display: block; margin-bottom: 2px;">${ann.title}</strong>
-                            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">${ann.content}</p>
-                            <span style="font-size: 11.5px; color: var(--primary-accent);">${ann.date}</span>
+                            <strong style="color: var(--text-heading); display: block; margin-bottom: 2px;">${escapeHtml(ann.title || '')}</strong>
+                            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 4px;">${escapeHtml(ann.content || '')}</p>
+                            <span style="font-size: 11.5px; color: var(--primary-accent);">${escapeHtml(ann.date || '')}</span>
                         </div>
                         <button onclick="deleteAnnouncement(${idx})" class="btn-action btn-reject" style="padding: 4px 8px; font-size: 11px;"><i class="fa-solid fa-trash"></i></button>
                     </div>
@@ -1814,7 +3146,12 @@
         }
 
         function escapeHtml(text) {
-            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
         }
     </script>
 </body>
