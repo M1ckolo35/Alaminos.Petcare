@@ -1,13 +1,28 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using MyPetcare.Data;
+using MyPetcare.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddHttpClient();          // needed by the chatbot controller
+builder.Services.AddHttpClient(); // needed by the chatbot controller
+builder.Services.AddHttpClient<IEmailService, EmailService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 builder.Services.AddResponseCompression();
+
+// Session support for tracking signed-in user role & identity across requests
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromHours(8);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+});
 
 // Render sits behind an HTTPS proxy, so trust its forwarded headers.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -18,16 +33,22 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 // Get PostgreSQL connection string.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Database connection string is missing.");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Database connection string 'DefaultConnection' is missing or empty.");
+}
 
-// Register DbContext with PostgreSQL.
+// Register DbContext with PostgreSQL + transient retry policy.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString)
+    options.UseNpgsql(connectionString, npgsqlOptions =>
+    {
+        npgsqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 3,
+            maxRetryDelay: TimeSpan.FromSeconds(5),
+            errorCodesToAdd: null);
+    })
 );
-builder.Services.Configure<MyPetcare.Services.SmtpSettings>(
-    builder.Configuration.GetSection("SmtpSettings"));
-builder.Services.AddScoped<MyPetcare.Services.IEmailService, MyPetcare.Services.EmailService>();
 
 var app = builder.Build();
 
@@ -46,6 +67,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseSession();
 app.UseAuthorization();
 
 app.MapControllerRoute(

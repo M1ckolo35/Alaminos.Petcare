@@ -15,6 +15,8 @@ namespace MyPetcare.Data
         public DbSet<AppointmentModel> Appointments { get; set; }
         public DbSet<FriendModel> Friends { get; set; }
 
+        public DbSet<EmployeeActivityLog> EmployeeActivityLogs { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
