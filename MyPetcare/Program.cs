@@ -7,7 +7,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
-builder.Services.AddHttpClient(); // needed by the chatbot controller
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient("GeminiClient", client =>
+{
+    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+    client.Timeout = TimeSpan.FromSeconds(35);
+});
+builder.Services.AddScoped<IGeminiChatService, GeminiChatService>();
 builder.Services.AddHttpClient<IEmailService, EmailService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
@@ -32,11 +38,18 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-// Get PostgreSQL connection string.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-if (string.IsNullOrWhiteSpace(connectionString))
+// Get PostgreSQL connection string (prefer PostgreSQL config/env over SQLite string).
+var connectionString =
+    builder.Configuration["ConnectionStrings:PostgreSql"] ??
+    builder.Configuration["DATABASE_URL"] ??
+    builder.Configuration.GetConnectionString("DefaultConnection");
+
+if (string.IsNullOrWhiteSpace(connectionString) ||
+    connectionString.Contains("Data Source=", StringComparison.OrdinalIgnoreCase) ||
+    connectionString.EndsWith(".db", StringComparison.OrdinalIgnoreCase))
 {
-    throw new InvalidOperationException("Database connection string 'DefaultConnection' is missing or empty.");
+    throw new InvalidOperationException(
+        "A valid PostgreSQL connection string is required in ConnectionStrings:PostgreSql, DATABASE_URL, or ConnectionStrings:DefaultConnection.");
 }
 
 // Register DbContext with PostgreSQL + transient retry policy.

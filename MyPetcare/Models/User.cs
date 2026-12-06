@@ -30,5 +30,8 @@ namespace MyPetcare.Models
         public string Bio { get; set; } = "Proud pet parent!";
         public string PreferredTheme { get; set; } = "dark";
         public string? ProfileAvatarJson { get; set; }
+
+        // Persistent account restriction managed by clinic administrators.
+        public bool IsSuspended { get; set; } = false;
     }
 }

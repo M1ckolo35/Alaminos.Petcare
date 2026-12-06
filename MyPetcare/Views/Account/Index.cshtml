@@ -80,8 +80,14 @@
             overflow-x: hidden;
             position: relative;
             padding-bottom: 84px;
-            transition: background-color 0.15s ease, color 0.15s ease;
+            transition: background-color 0.15s ease, color 0.15s ease, opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
+
+            body.page-transition-out {
+                opacity: 0;
+                transform: scale(0.988);
+                pointer-events: none;
+            }
 
         /* Top Bar */
         .topbar {
@@ -652,13 +658,17 @@
             align-items: center;
             z-index: 2000;
             opacity: 0;
-            transition: opacity 0.1s ease;
+            transition: opacity 0.18s ease;
             padding: 16px;
         }
 
             .modal.show {
                 display: flex;
                 opacity: 1;
+            }
+
+            .modal.closing {
+                opacity: 0;
             }
 
         .modal-content {
@@ -671,14 +681,94 @@
             width: 100%;
             max-width: 425px;
             position: relative;
-            transform: translateY(6px) scale(0.99);
-            transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(8px) scale(0.985);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, border-color 0.2s ease, box-shadow 0.2s ease;
             max-height: 90vh;
             overflow-y: auto;
         }
 
         .modal.show .modal-content {
             transform: translateY(0) scale(1);
+        }
+
+        .modal-content.login-success-state {
+            border-color: var(--success);
+            box-shadow: 6px 6px 0px var(--success);
+            transform: translateY(-4px) scale(1.015);
+        }
+
+        .modal-content.login-exit-state {
+            opacity: 0;
+            transform: translateY(-14px) scale(0.97);
+        }
+
+        .login-success-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(21, 128, 61, 0.14);
+            color: var(--success);
+            border: 1.5px solid rgba(21, 128, 61, 0.35);
+            font-size: 12.5px;
+            font-weight: 800;
+            margin: 0 auto 12px;
+            animation: loginSuccessPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+
+            .login-success-badge i {
+                animation: checkBounce 0.34s ease 0.04s both;
+            }
+
+        .submit-btn.btn-success-anim {
+            background: var(--success);
+            border-color: var(--line-strong);
+            color: #ffffff;
+            transform: scale(0.99);
+        }
+
+        [data-theme="dark"] .submit-btn.btn-success-anim {
+            color: #0d1217;
+        }
+
+        @@keyframes loginSuccessPop {
+            0% {
+                opacity: 0;
+                transform: translateY(6px) scale(0.92);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @@keyframes checkBounce {
+            0% {
+                transform: scale(0.4) rotate(-15deg);
+            }
+
+            70% {
+                transform: scale(1.18) rotate(4deg);
+            }
+
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            body,
+            .modal,
+            .modal-content,
+            .login-success-badge,
+            .login-success-badge i,
+            .submit-btn {
+                transition: none !important;
+                animation: none !important;
+            }
         }
 
         .close-btn {
@@ -900,7 +990,7 @@
             font-weight: 800;
             cursor: pointer;
             box-shadow: var(--hard-shadow-sm);
-            transition: transform 0.1s ease, background-color 0.1s ease, box-shadow 0.1s ease;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, box-shadow 0.14s ease, color 0.16s ease;
         }
 
         [data-theme="dark"] .submit-btn {
@@ -919,7 +1009,7 @@
         }
 
         .submit-btn:disabled {
-            opacity: 0.65;
+            opacity: 0.78;
             cursor: not-allowed;
             box-shadow: none;
         }
@@ -937,7 +1027,7 @@
         .success-msg {
             color: var(--success);
             font-size: 12.5px;
-            font-weight: 600;
+            font-weight: 700;
             margin-bottom: 10px;
             text-align: center;
             line-height: 1.35;
@@ -1145,7 +1235,7 @@
 
     <!-- Login & Register Modal -->
     <div id="authModal" class="modal" onclick="handleBackdropClick(event, 'authModal')" role="dialog" aria-modal="true">
-        <div class="modal-content">
+        <div class="modal-content" id="authModalCard">
             <button type="button" class="close-btn" onclick="closeModal()" aria-label="Close modal">&times;</button>
 
             <div class="tab-buttons" role="tablist">
@@ -1176,6 +1266,11 @@
 
                     <div style="display: flex; justify-content: flex-end; margin-bottom: 14px;">
                         <a href="javascript:void(0)" onclick="openForgotPasswordModal()" style="font-size: 12.5px; color: var(--teal); text-decoration: none; font-weight: 700;">Forgot password?</a>
+                    </div>
+
+                    <div id="loginSuccessBadge" class="login-success-badge" style="display: none;">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span id="loginSuccessText">Signed in! Opening portal...</span>
                     </div>
 
                     <p id="errorMessage" class="error-msg"></p>
@@ -1273,6 +1368,9 @@
 
         const slides = document.querySelectorAll('.carousel-bg-slide');
         const authModal = document.getElementById('authModal');
+        const authModalCard = document.getElementById('authModalCard');
+        const loginSuccessBadge = document.getElementById('loginSuccessBadge');
+        const loginSuccessText = document.getElementById('loginSuccessText');
         const forgotModal = document.getElementById('forgotPasswordModal');
         const loginSection = document.getElementById('loginSection');
         const registerSection = document.getElementById('registerSection');
@@ -1297,17 +1395,61 @@
             }, 4500);
         }
 
+        function safeStorageGet(storage, key) {
+            try {
+                return storage ? storage.getItem(key) : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function safeStorageSet(storage, key, value) {
+            if (!storage) return false;
+            try {
+                storage.setItem(key, value);
+                return true;
+            } catch {
+                if (storage === localStorage) {
+                    try {
+                        const keysToDrop = [];
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            if (k && k !== 'theme' && k !== 'current_admin_email' && k !== 'current_admin_role' && k !== 'active_login_session' && k !== 'petcare_pending_login') {
+                                const val = localStorage.getItem(k) || '';
+                                if (val.length > 4096) keysToDrop.push(k);
+                            }
+                        }
+                        keysToDrop.forEach(k => localStorage.removeItem(k));
+                        localStorage.setItem(key, value);
+                        return true;
+                    } catch {
+                        return false;
+                    }
+                }
+                return false;
+            }
+        }
+
+        function safeStorageRemove(storage, key) {
+            if (!storage) return;
+            try {
+                storage.removeItem(key);
+            } catch {
+                // Ignore storage errors
+            }
+        }
+
         function applyTheme(isDark) {
             document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
             themeIcon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
             themeText.innerText = isDark ? 'Light Mode' : 'Dark Mode';
         }
 
-        applyTheme(localStorage.getItem('theme') === 'dark');
+        applyTheme(safeStorageGet(localStorage, 'theme') === 'dark');
 
         themeToggleBtn.addEventListener('click', () => {
             const nextDark = document.documentElement.getAttribute('data-theme') !== 'dark';
-            localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+            safeStorageSet(localStorage, 'theme', nextDark ? 'dark' : 'light');
             applyTheme(nextDark);
         });
 
@@ -1328,24 +1470,43 @@
             }
         }
 
+        function resetLoginSuccessVisual() {
+            document.body.classList.remove('page-transition-out');
+            if (authModalCard) {
+                authModalCard.classList.remove('login-success-state', 'login-exit-state');
+            }
+            if (loginSuccessBadge) loginSuccessBadge.style.display = 'none';
+            const loginBtn = document.getElementById('loginSubmitBtn');
+            if (loginBtn) {
+                loginBtn.classList.remove('btn-success-anim');
+                loginBtn.innerHTML = 'Log In';
+            }
+        }
+
         function openModal(mode) {
             if (modalCloseTimer) {
                 clearTimeout(modalCloseTimer);
                 modalCloseTimer = null;
             }
+            resetLoginSuccessVisual();
             switchMode(mode);
             authModal.style.display = 'flex';
             requestAnimationFrame(() => authModal.classList.add('show'));
+            if (mode === 'login') {
+                const emailEl = document.getElementById('email');
+                if (emailEl) setTimeout(() => emailEl.focus(), 40);
+            }
         }
 
         function closeModal() {
             authModal.classList.remove('show');
             modalCloseTimer = setTimeout(() => {
                 authModal.style.display = 'none';
+                resetLoginSuccessVisual();
                 errorMsgEl.innerText = '';
                 regMsgEl.innerText = '';
                 otpStatusEl.innerText = '';
-            }, 100);
+            }, 140);
         }
 
         function switchMode(mode) {
@@ -1393,10 +1554,19 @@
                     body: JSON.stringify(payload),
                     signal: controller.signal
                 });
-                const data = await response.json().catch(() => ({}));
-                if (!response.ok && !data.message) {
-                    throw new Error('Request failed with status ' + response.status);
+
+                const rawText = await response.text();
+                let data = {};
+                try {
+                    data = rawText ? JSON.parse(rawText) : {};
+                } catch {
+                    throw new Error(`Server error (${response.status}): unexpected non-JSON response.`);
                 }
+
+                if (!response.ok) {
+                    throw new Error(data.message || `Request failed with status ${response.status}.`);
+                }
+
                 return data;
             } finally {
                 clearTimeout(timer);
@@ -1459,9 +1629,9 @@
             } catch (err) {
                 otpStatusEl.className = 'otp-feedback error-msg';
                 otpStatusEl.style.textAlign = 'left';
-                otpStatusEl.innerText = err.name === 'AbortError'
-                    ? 'OTP request timed out. Try again, check your connection'
-                    : 'Try again, check your connection';
+                otpStatusEl.innerText = err && err.name === 'AbortError'
+                    ? 'OTP request timed out. Try again.'
+                    : ((err && err.message) || 'Unable to send OTP.');
                 sendBtn.disabled = false;
                 sendBtn.textContent = 'Send OTP';
             }
@@ -1520,9 +1690,9 @@
                 }
             } catch (err) {
                 regMsgEl.className = 'error-msg';
-                regMsgEl.innerText = err.name === 'AbortError'
-                    ? 'Try again, check your connection'
-                    : 'Try again, check your connection';
+                regMsgEl.innerText = err && err.name === 'AbortError'
+                    ? 'Registration request timed out. Try again.'
+                    : ((err && err.message) || 'Registration failed.');
             } finally {
                 submitBtn.disabled = false;
             }
@@ -1532,45 +1702,90 @@
             const loginEmail = String(rawEmail || '').trim().toLowerCase();
             const isSoleSuperAdmin = loginEmail === SUPER_ADMIN_EMAIL.toLowerCase();
 
-            localStorage.removeItem('petcare_pending_login');
+            safeStorageRemove(localStorage, 'petcare_pending_login');
 
             if (isSoleSuperAdmin) {
-                const accessMap = safeJsonParse(localStorage.getItem('employee_dashboard_access'), {});
+                const accessMap = safeJsonParse(safeStorageGet(localStorage, 'employee_dashboard_access'), {});
                 if (accessMap[loginEmail]) {
                     delete accessMap[loginEmail];
-                    localStorage.setItem('employee_dashboard_access', JSON.stringify(accessMap));
+                    safeStorageSet(localStorage, 'employee_dashboard_access', JSON.stringify(accessMap));
                 }
-                sessionStorage.setItem('petcare_tab_session_role', 'superadmin');
-                sessionStorage.setItem('petcare_tab_session_email', loginEmail);
-                localStorage.setItem('active_login_session', JSON.stringify({ role: 'superadmin', email: loginEmail }));
-                localStorage.setItem('current_admin_email', loginEmail);
-                localStorage.setItem('current_admin_role', 'superadmin');
+                safeStorageSet(sessionStorage, 'petcare_tab_session_role', 'superadmin');
+                safeStorageSet(sessionStorage, 'petcare_tab_session_email', loginEmail);
+                safeStorageSet(localStorage, 'active_login_session', JSON.stringify({ role: 'superadmin', email: loginEmail }));
+                safeStorageSet(localStorage, 'current_admin_email', loginEmail);
+                safeStorageSet(localStorage, 'current_admin_role', 'superadmin');
                 return;
             }
 
             if (loginEmail.endsWith('@@admin.com')) {
-                const createdList = safeJsonParse(localStorage.getItem('created_admin_accounts'), []);
-                const accessMap = safeJsonParse(localStorage.getItem('employee_dashboard_access'), {});
+                const createdList = safeJsonParse(safeStorageGet(localStorage, 'created_admin_accounts'), []);
+                const accessMap = safeJsonParse(safeStorageGet(localStorage, 'employee_dashboard_access'), {});
                 const matched = createdList.find(u => String(u.email || '').toLowerCase() === loginEmail);
                 const savedAccess = accessMap[loginEmail] || {};
 
-                localStorage.setItem('petcare_pending_login', JSON.stringify({
+                safeStorageSet(localStorage, 'petcare_pending_login', JSON.stringify({
                     email: loginEmail,
                     fullName: savedAccess.fullName || (matched && matched.fullName) || '',
                     position: savedAccess.position || (matched && matched.position) || 'Editor'
                 }));
-                sessionStorage.setItem('petcare_tab_session_role', 'editor');
-                sessionStorage.setItem('petcare_tab_session_email', loginEmail);
-                localStorage.setItem('active_login_session', JSON.stringify({ role: 'editor', email: loginEmail }));
-                localStorage.setItem('current_admin_email', loginEmail);
-                localStorage.setItem('current_admin_role', 'editor');
+                safeStorageSet(sessionStorage, 'petcare_tab_session_role', 'editor');
+                safeStorageSet(sessionStorage, 'petcare_tab_session_email', loginEmail);
+                safeStorageSet(localStorage, 'active_login_session', JSON.stringify({ role: 'editor', email: loginEmail }));
+                safeStorageSet(localStorage, 'current_admin_email', loginEmail);
+                safeStorageSet(localStorage, 'current_admin_role', 'editor');
             } else {
-                sessionStorage.removeItem('petcare_tab_session_role');
-                sessionStorage.removeItem('petcare_tab_session_email');
-                localStorage.removeItem('active_login_session');
-                localStorage.removeItem('current_admin_email');
-                localStorage.removeItem('current_admin_role');
+                safeStorageRemove(sessionStorage, 'petcare_tab_session_role');
+                safeStorageRemove(sessionStorage, 'petcare_tab_session_email');
+                safeStorageRemove(localStorage, 'active_login_session');
+                safeStorageRemove(localStorage, 'current_admin_email');
+                safeStorageRemove(localStorage, 'current_admin_role');
             }
+        }
+
+        function prefetchDashboardRoute(url) {
+            try {
+                const link = document.createElement('link');
+                link.rel = 'prefetch';
+                link.href = url;
+                document.head.appendChild(link);
+            } catch {
+                // Ignore prefetch errors
+            }
+        }
+
+        function playLoginSuccessTransition(redirectUrl, userName) {
+            prefetchDashboardRoute(redirectUrl);
+
+            if (authModalCard) authModalCard.classList.add('login-success-state');
+            if (loginSuccessText && userName) {
+                loginSuccessText.textContent = `Welcome back, ${userName}! Opening portal...`;
+            }
+            if (loginSuccessBadge) loginSuccessBadge.style.display = 'flex';
+
+            const loginBtn = document.getElementById('loginSubmitBtn');
+            if (loginBtn) {
+                loginBtn.classList.add('btn-success-anim');
+                loginBtn.innerHTML = '<i class="fa-solid fa-circle-check" style="margin-right: 6px;"></i>Signed In';
+            }
+
+            errorMsgEl.className = 'success-msg';
+            errorMsgEl.innerText = '';
+
+            const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (prefersReduced) {
+                window.location.replace(redirectUrl);
+                return;
+            }
+
+            setTimeout(() => {
+                if (authModalCard) authModalCard.classList.add('login-exit-state');
+                document.body.classList.add('page-transition-out');
+            }, 220);
+
+            setTimeout(() => {
+                window.location.replace(redirectUrl);
+            }, 440);
         }
 
         async function handleLogin(event) {
@@ -1579,9 +1794,17 @@
             const password = document.getElementById('password').value;
             const submitBtn = document.getElementById('loginSubmitBtn');
 
+            if (!email || !password) {
+                errorMsgEl.className = 'error-msg';
+                errorMsgEl.innerText = 'Please enter both email and password.';
+                return;
+            }
+
+            resetLoginSuccessVisual();
             submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" style="margin-right: 6px;"></i>Signing in...';
             errorMsgEl.className = 'info-msg';
-            errorMsgEl.innerText = 'Logining...';
+            errorMsgEl.innerText = '';
 
             try {
                 const data = await postJson('/Account/Login', {
@@ -1592,21 +1815,23 @@
 
                 if (data.success && data.redirectUrl) {
                     persistLoginRoleState(email, data.role);
-                    errorMsgEl.className = 'success-msg';
-                    errorMsgEl.innerText = 'Redirecting...';
-                    window.location.replace(data.redirectUrl);
+                    playLoginSuccessTransition(data.redirectUrl, data.userName);
                     return;
                 }
 
                 errorMsgEl.className = 'error-msg';
                 errorMsgEl.innerText = data.message || 'Invalid email or password.';
                 submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Log In';
             } catch (err) {
                 errorMsgEl.className = 'error-msg';
-                errorMsgEl.innerText = err.name === 'AbortError'
-                    ? 'Try again, check your connection'
-                    : 'Try again, check your connection';
+                if (err && err.name === 'AbortError') {
+                    errorMsgEl.innerText = 'Login request timed out. Try again.';
+                } else {
+                    errorMsgEl.innerText = (err && err.message) ? err.message : 'Unable to complete login.';
+                }
                 submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Log In';
             }
         }
 
@@ -1649,7 +1874,10 @@
                     submitBtn.disabled = false;
                 }
             } catch (err) {
-                msgContainer.innerHTML = `<div class="toast-alert toast-error">Try again, check your connection</div>`;
+                const errText = (err && err.name === 'AbortError')
+                    ? 'Password reset timed out. Try again.'
+                    : ((err && err.message) || 'Unable to reset password.');
+                msgContainer.innerHTML = `<div class="toast-alert toast-error">${errText}</div>`;
                 submitBtn.disabled = false;
             }
         }

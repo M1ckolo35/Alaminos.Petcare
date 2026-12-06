@@ -4,7 +4,6 @@ using MyPetcare.Data;
 using MyPetcare.Models;
 using MyPetcare.Services;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -15,9 +14,6 @@ namespace MyPetcare.Controllers
     public class HomeController : Controller
     {
         private const int SlotGapMinutes = 60;
-        private static readonly TimeSpan AdminOnlineWindow = TimeSpan.FromSeconds(45);
-
-        private static readonly ConcurrentDictionary<string, OnlineAdminEntry> _onlineAdmins = new();
 
         private static readonly PropertyInfo? _addressProp =
             typeof(AppointmentModel).GetProperty("Address", BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)
@@ -48,6 +44,74 @@ namespace MyPetcare.Controllers
             _addressProp.SetValue(appt, string.IsNullOrWhiteSpace(address) ? null : address.Trim());
         }
 
+        private User? GetSignedInUser()
+        {
+            string email = HttpContext.Session.GetString("UserEmail") ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(email))
+                return null;
+
+            return _context.Users.FirstOrDefault(u => u.Email.ToLower() == email.Trim().ToLower());
+        }
+
+        private bool IsAdminSession()
+        {
+            string role = HttpContext.Session.GetString("UserRole") ?? string.Empty;
+            string email = HttpContext.Session.GetString("UserEmail") ?? string.Empty;
+
+            return role.Contains("Admin", StringComparison.OrdinalIgnoreCase) ||
+                   role.Equals("Editor", StringComparison.OrdinalIgnoreCase) ||
+                   email.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private IActionResult SuspendedAccountResponse()
+        {
+            return StatusCode(403, new
+            {
+                success = false,
+                suspended = true,
+                message = "Your account has been suspended. You cannot book or reschedule appointments. Please contact the clinic for assistance."
+            });
+        }
+
+        // Admin-only database action. This is the authoritative suspension state;
+        // browser localStorage is only used for immediate same-browser UI updates.
+        [HttpPost]
+        public IActionResult SetClientSuspension([FromBody] ClientSuspensionRequest? model)
+        {
+            if (!IsAdminSession())
+                return Unauthorized(new { success = false, message = "Administrator access is required." });
+
+            if (model == null || string.IsNullOrWhiteSpace(model.Email))
+                return BadRequest(new { success = false, message = "A client email is required." });
+
+            var client = _context.Users.FirstOrDefault(u =>
+                u.Email.ToLower() == model.Email.Trim().ToLower());
+
+            if (client == null)
+                return NotFound(new { success = false, message = "Client account was not found." });
+
+            if (client.Role != null &&
+                (client.Role.Contains("Admin", StringComparison.OrdinalIgnoreCase) ||
+                 client.Role.Equals("Editor", StringComparison.OrdinalIgnoreCase) ||
+                 client.Email.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase)))
+            {
+                return BadRequest(new { success = false, message = "Administrator accounts cannot be suspended from the client directory." });
+            }
+
+            client.IsSuspended = model.IsSuspended;
+            _context.SaveChanges();
+
+            return Json(new
+            {
+                success = true,
+                email = client.Email,
+                fullName = client.FullName,
+                isSuspended = client.IsSuspended,
+                accountStatus = client.IsSuspended ? "Suspended" : "Active",
+                message = client.IsSuspended ? "Client account suspended." : "Client account reactivated."
+            });
+        }
+
         [HttpGet]
         public IActionResult ClientDashboard(string name = "Pet Owner")
         {
@@ -65,7 +129,7 @@ namespace MyPetcare.Controllers
                 : $"{lowerName}@gmail.com";
 
             ViewBag.Appointments = new List<AppointmentModel>();
-            ViewBag.OnlineAdmins = GetActiveOnlineAdmins();
+            ViewBag.OnlineAdmins = AdminController.GetCurrentOnlineAdmins();
 
             try
             {
@@ -105,19 +169,22 @@ namespace MyPetcare.Controllers
         public IActionResult AdminDashboard()
         {
             ViewBag.Appointments = new List<AppointmentModel>();
-            ViewBag.OnlineAdmins = GetActiveOnlineAdmins();
+            ViewBag.OnlineAdmins = AdminController.GetCurrentOnlineAdmins();
             var usersList = new List<User>();
 
             try
             {
                 RegisterCurrentAdminSessionIfApplicable();
+                ViewBag.CurrentUserEmail = HttpContext.Session.GetString("UserEmail") ?? string.Empty;
+                ViewBag.CurrentUserName = HttpContext.Session.GetString("UserName") ?? string.Empty;
+                ViewBag.CurrentUserRole = HttpContext.Session.GetString("UserRole") ?? string.Empty;
 
                 ViewBag.Appointments = _context.Appointments
                     .AsNoTracking()
                     .OrderByDescending(a => a.Id)
                     .ToList();
 
-                ViewBag.OnlineAdmins = GetActiveOnlineAdmins();
+                ViewBag.OnlineAdmins = AdminController.GetCurrentOnlineAdmins();
 
                 usersList = _context.Users
                     .AsNoTracking()
@@ -129,6 +196,25 @@ namespace MyPetcare.Controllers
             }
 
             return View("~/Views/Admin/Dashboard.cshtml", usersList);
+        }
+
+        [HttpGet]
+        public IActionResult GetMyAccountStatus()
+        {
+            var user = GetSignedInUser();
+            if (user == null)
+                return Unauthorized(new { success = false, message = "Please sign in again." });
+
+            return Json(new
+            {
+                success = true,
+                email = user.Email,
+                isSuspended = user.IsSuspended,
+                accountStatus = user.IsSuspended ? "Suspended" : "Active",
+                reason = user.IsSuspended
+                    ? "Your account has been suspended by clinic administration. Please contact the clinic for assistance."
+                    : string.Empty
+            });
         }
 
         [HttpGet]
@@ -148,32 +234,19 @@ namespace MyPetcare.Controllers
 
             if (!isAdminRole && string.IsNullOrWhiteSpace(email))
             {
-                return Json(new { success = false, onlineAdmins = GetActiveOnlineAdmins() });
+                return Json(new { success = false, onlineAdmins = AdminController.GetCurrentOnlineAdmins() });
             }
 
-            string key = !string.IsNullOrWhiteSpace(email)
-                ? email.Trim().ToLowerInvariant()
-                : HttpContext.Session.Id;
-
-            string displayName = !string.IsNullOrWhiteSpace(name)
-                ? name.Trim()
-                : (!string.IsNullOrWhiteSpace(email) ? email.Split('@')[0] : "Clinic Admin");
-
-            string displayRole = !string.IsNullOrWhiteSpace(role) ? role.Trim() : "Admin";
-
-            _onlineAdmins[key] = new OnlineAdminEntry
+            var adminController = new AdminController(_context, _emailService)
             {
-                Key = key,
-                Name = displayName,
-                Email = email.Trim(),
-                Role = displayRole,
-                LastSeenUtc = DateTime.UtcNow
+                ControllerContext = new ControllerContext { HttpContext = HttpContext }
             };
+            adminController.Heartbeat(new AdminPresencePing { Name = name, Email = email });
 
             return Json(new
             {
                 success = true,
-                onlineAdmins = GetActiveOnlineAdmins()
+                onlineAdmins = AdminController.GetCurrentOnlineAdmins()
             });
         }
 
@@ -181,7 +254,7 @@ namespace MyPetcare.Controllers
         [HttpGet]
         public IActionResult GetOnlineAdmins()
         {
-            var admins = GetActiveOnlineAdmins();
+            var admins = AdminController.GetCurrentOnlineAdmins();
             return Json(new
             {
                 success = true,
@@ -194,15 +267,23 @@ namespace MyPetcare.Controllers
         [HttpPost]
         public IActionResult CreateMultiAppointment([FromBody] MultiAppointmentRequest? model)
         {
+            if (IsAdminSession())
+                return BadRequest(new { success = false, message = "Administrator accounts cannot book client appointments." });
+
+            var signedInClient = GetSignedInUser();
+            if (signedInClient == null)
+                return Unauthorized(new { success = false, message = "Please sign in before booking an appointment." });
+
+            if (signedInClient.IsSuspended)
+                return SuspendedAccountResponse();
+
             if (model == null || model.Appointments == null || model.Appointments.Count == 0)
             {
                 return Json(new { success = false, message = "Please add at least one appointment." });
             }
 
-            string sessionName = HttpContext.Session.GetString("UserName") ?? string.Empty;
-            string clientName = !string.IsNullOrWhiteSpace(model.ClientName)
-                ? model.ClientName.Trim()
-                : (!string.IsNullOrWhiteSpace(sessionName) ? sessionName.Trim() : "Pet Owner");
+            // Never trust a client name supplied by browser JavaScript.
+            string clientName = signedInClient.FullName;
 
             string address = (model.Address ?? string.Empty).Trim();
             if (string.IsNullOrWhiteSpace(address))
@@ -297,6 +378,16 @@ namespace MyPetcare.Controllers
         [HttpPost]
         public IActionResult CreateAppointment([FromBody] AppointmentModel model)
         {
+            if (IsAdminSession())
+                return BadRequest(new { success = false, message = "Administrator accounts cannot book client appointments." });
+
+            var signedInClient = GetSignedInUser();
+            if (signedInClient == null)
+                return Unauthorized(new { success = false, message = "Please sign in before booking an appointment." });
+
+            if (signedInClient.IsSuspended)
+                return SuspendedAccountResponse();
+
             if (model == null || string.IsNullOrWhiteSpace(model.PetName) || string.IsNullOrWhiteSpace(model.Service))
             {
                 return Json(new { success = false, message = "Please fill in all required fields." });
@@ -307,11 +398,8 @@ namespace MyPetcare.Controllers
                 return Json(new { success = false, message = "Please select a valid appointment date and time." });
             }
 
-            if (string.IsNullOrWhiteSpace(model.ClientName))
-            {
-                string sessionName = HttpContext.Session.GetString("UserName") ?? string.Empty;
-                model.ClientName = !string.IsNullOrWhiteSpace(sessionName) ? sessionName.Trim() : "Pet Owner";
-            }
+            // Bind the appointment to the signed-in database account.
+            model.ClientName = signedInClient.FullName;
 
             string currentAddress = GetAppointmentAddress(model);
             SetAppointmentAddress(model, currentAddress);
@@ -373,6 +461,19 @@ namespace MyPetcare.Controllers
             if (appointment == null)
             {
                 return Json(new { success = false, message = $"Appointment with ID {model.Id} was not found." });
+            }
+
+            if (!IsAdminSession())
+            {
+                var signedInClient = GetSignedInUser();
+                if (signedInClient == null)
+                    return Unauthorized(new { success = false, message = "Please sign in before rescheduling." });
+
+                if (signedInClient.IsSuspended)
+                    return SuspendedAccountResponse();
+
+                if (!string.Equals(appointment.ClientName, signedInClient.FullName, StringComparison.OrdinalIgnoreCase))
+                    return Forbid();
             }
 
             DateTime newUtc = ToUtcSafe(model.AppointmentDate);
@@ -584,37 +685,11 @@ namespace MyPetcare.Controllers
             if (!isAdmin && string.IsNullOrWhiteSpace(email))
                 return;
 
-            string key = !string.IsNullOrWhiteSpace(email) ? email.Trim().ToLowerInvariant() : HttpContext.Session.Id;
-            string displayName = !string.IsNullOrWhiteSpace(name)
-                ? name.Trim()
-                : (!string.IsNullOrWhiteSpace(email) ? email.Split('@')[0] : "Clinic Admin");
-
-            _onlineAdmins[key] = new OnlineAdminEntry
+            var adminController = new AdminController(_context, _emailService)
             {
-                Key = key,
-                Name = displayName,
-                Email = email.Trim(),
-                Role = string.IsNullOrWhiteSpace(role) ? "Admin" : role.Trim(),
-                LastSeenUtc = DateTime.UtcNow
+                ControllerContext = new ControllerContext { HttpContext = HttpContext }
             };
-        }
-
-        private static List<OnlineAdminEntry> GetActiveOnlineAdmins()
-        {
-            DateTime cutoff = DateTime.UtcNow - AdminOnlineWindow;
-
-            foreach (var kvp in _onlineAdmins)
-            {
-                if (kvp.Value.LastSeenUtc < cutoff)
-                {
-                    _onlineAdmins.TryRemove(kvp.Key, out _);
-                }
-            }
-
-            return _onlineAdmins.Values
-                .Where(a => a.LastSeenUtc >= cutoff)
-                .OrderBy(a => a.Name)
-                .ToList();
+            adminController.Heartbeat(new AdminPresencePing { Name = name, Email = email });
         }
 
         private static DateTime ToUtcSafe(DateTime value)
@@ -661,13 +736,10 @@ namespace MyPetcare.Controllers
         }
     }
 
-    public class OnlineAdminEntry
+    public class ClientSuspensionRequest
     {
-        public string Key { get; set; } = string.Empty;
-        public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
-        public string Role { get; set; } = "Admin";
-        public DateTime LastSeenUtc { get; set; }
+        public bool IsSuspended { get; set; }
     }
 
     public class AdminPresenceRequest

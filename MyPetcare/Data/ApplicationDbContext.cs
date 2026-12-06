@@ -16,6 +16,7 @@ namespace MyPetcare.Data
         public DbSet<FriendModel> Friends { get; set; }
 
         public DbSet<EmployeeActivityLog> EmployeeActivityLogs { get; set; }
+        public DbSet<AppointmentStatusHistory> AppointmentStatusHistories { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

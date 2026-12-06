@@ -1,19 +1,51 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Collections.Concurrent;
+using System.Reflection;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyPetcare.Data;
 using MyPetcare.Models;
 using MyPetcare.Services;
-using System.Collections.Concurrent;
-using System.Reflection;
-using System.Security.Claims;
 
 namespace MyPetcare.Controllers
 {
+    public class CreateClientAppointmentRequest
+    {
+        public string? ClientName { get; set; }
+        public string? ClientEmail { get; set; }
+        public string? OwnerAddress { get; set; }
+        public string? Address { get; set; }
+        public string PetName { get; set; } = string.Empty;
+        public string? Species { get; set; }
+        public string? PetPhotoData { get; set; }
+        public string? PhotoData { get; set; }
+        public string Service { get; set; } = string.Empty;
+        public DateTime AppointmentDate { get; set; }
+    }
+
     public class ConfirmAppointmentRequest
     {
         public string Id { get; set; } = string.Empty;
         public string Status { get; set; } = string.Empty;
         public string? Remarks { get; set; }
+        public string? Reason { get; set; }
+    }
+
+    public class RescheduleAppointmentRequest
+    {
+        public string Id { get; set; } = string.Empty;
+        public DateTime AppointmentDate { get; set; }
+        public string? Reason { get; set; }
+        public string? Remarks { get; set; }
+    }
+
+    public class ArchiveAppointmentRequest
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? ClientName { get; set; }
+        public string? PetName { get; set; }
+        public string? Service { get; set; }
+        public string? FinalStatus { get; set; }
     }
 
     public class EmployeeRoleRequest
@@ -42,6 +74,11 @@ namespace MyPetcare.Controllers
         public bool HasDashboardAccess { get; set; } = true;
     }
 
+    public class DeleteEmployeeRequest
+    {
+        public string Email { get; set; } = string.Empty;
+    }
+
     public class AdminPresencePing
     {
         public string? Name { get; set; }
@@ -59,6 +96,7 @@ namespace MyPetcare.Controllers
 
     public class AdminController : Controller
     {
+        private const int SlotGapMinutes = 60;
         private static readonly TimeSpan OnlineTimeout = TimeSpan.FromSeconds(45);
         private static readonly ConcurrentDictionary<string, ActiveAdminInfo> _activeAdmins = new();
 
@@ -106,9 +144,304 @@ namespace MyPetcare.Controllers
                               ?? User?.FindFirst(ClaimTypes.Role)?.Value
                               ?? "SuperAdmin";
             ViewBag.CurrentUserRole = currentRole;
+            ViewBag.CurrentUserEmail = HttpContext.Session.GetString("UserEmail")
+                                       ?? User?.FindFirst(ClaimTypes.Email)?.Value
+                                       ?? string.Empty;
+            ViewBag.CurrentUserName = HttpContext.Session.GetString("UserName")
+                                      ?? User?.FindFirst(ClaimTypes.Name)?.Value
+                                      ?? string.Empty;
 
             var users = await _context.Users.ToListAsync();
+            ViewBag.Users = users;
             return View(users);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAppointments()
+        {
+            var appointments = await _context.Appointments
+                .AsNoTracking()
+                .OrderByDescending(a => a.Id)
+                .ToListAsync();
+
+            var appointmentIds = appointments.Select(a => a.Id).ToList();
+            var historyRows = await _context.AppointmentStatusHistories
+                .AsNoTracking()
+                .Where(h => appointmentIds.Contains(h.AppointmentId))
+                .OrderBy(h => h.ChangedAtUtc)
+                .ToListAsync();
+            var historyByAppointment = historyRows.GroupBy(h => h.AppointmentId)
+                .ToDictionary(g => g.Key, g => g.Select(h => new
+                {
+                    previousStatus = h.PreviousStatus,
+                    newStatus = h.NewStatus,
+                    previousAppointmentDate = h.PreviousAppointmentDate,
+                    newAppointmentDate = h.NewAppointmentDate,
+                    reason = h.Reason,
+                    changedBy = h.ChangedBy,
+                    changedAtUtc = h.ChangedAtUtc
+                }).ToList());
+
+            var result = appointments.Select(a => new
+            {
+                id = a.Id.ToString(),
+                clientName = a.ClientName ?? string.Empty,
+                clientEmail = a.ClientEmail ?? string.Empty,
+                petName = a.PetName ?? string.Empty,
+                petPhoto = a.PetPhoto ?? string.Empty,
+                petPhotoData = a.PetPhoto ?? string.Empty,
+                photoData = a.PetPhoto ?? string.Empty,
+                service = a.Service ?? string.Empty,
+                appointmentDate = a.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                rawDate = a.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                reason = a.Reason ?? string.Empty,
+                address = a.Address ?? string.Empty,
+                status = a.Status ?? "Pending",
+                appointmentHistory = historyByAppointment.TryGetValue(a.Id, out var history) ? history.Cast<object>() : Enumerable.Empty<object>()
+            });
+
+            return Ok(result);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateClientAppointment([FromBody] CreateClientAppointmentRequest? req)
+        {
+            if (req == null || string.IsNullOrWhiteSpace(req.PetName) || string.IsNullOrWhiteSpace(req.Service))
+                return BadRequest(new { success = false, message = "Pet name and service are required." });
+
+            if (req.AppointmentDate == default)
+                return BadRequest(new { success = false, message = "Valid appointment date and time is required." });
+
+            string sessionEmail = HttpContext.Session.GetString("UserEmail") ?? string.Empty;
+            string sessionName = HttpContext.Session.GetString("UserName") ?? string.Empty;
+
+            var signedInUser = !string.IsNullOrWhiteSpace(sessionEmail)
+                ? await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email.ToLower() == sessionEmail.Trim().ToLower())
+                : null;
+
+            if (signedInUser != null && signedInUser.IsSuspended)
+            {
+                return StatusCode(403, new
+                {
+                    success = false,
+                    suspended = true,
+                    message = "Your account is currently suspended. New bookings are disabled."
+                });
+            }
+
+            string resolvedClientName = !string.IsNullOrWhiteSpace(signedInUser?.FullName)
+                ? signedInUser.FullName.Trim()
+                : (!string.IsNullOrWhiteSpace(sessionName)
+                    ? sessionName.Trim()
+                    : (!string.IsNullOrWhiteSpace(req.ClientName) ? req.ClientName.Trim() : "Pet Owner"));
+
+            string resolvedEmail = !string.IsNullOrWhiteSpace(signedInUser?.Email)
+                ? signedInUser.Email.Trim()
+                : (!string.IsNullOrWhiteSpace(sessionEmail) ? sessionEmail.Trim() : (req.ClientEmail ?? string.Empty).Trim());
+
+            string resolvedAddress = (req.OwnerAddress ?? req.Address ?? string.Empty).Trim();
+            string resolvedPhoto = (req.PetPhotoData ?? req.PhotoData ?? string.Empty).Trim();
+
+            DateTime targetUtc = req.AppointmentDate.Kind switch
+            {
+                DateTimeKind.Utc => req.AppointmentDate,
+                DateTimeKind.Local => req.AppointmentDate.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(req.AppointmentDate, DateTimeKind.Local).ToUniversalTime()
+            };
+
+            DateTime windowStart = targetUtc.AddMinutes(-SlotGapMinutes);
+            DateTime windowEnd = targetUtc.AddMinutes(SlotGapMinutes);
+
+            var nearby = await _context.Appointments
+                .AsNoTracking()
+                .Where(a => a.AppointmentDate > windowStart && a.AppointmentDate < windowEnd)
+                .OrderBy(a => a.AppointmentDate)
+                .ToListAsync();
+
+            var conflict = nearby.FirstOrDefault(a =>
+            {
+                string st = (a.Status ?? "PENDING").Trim().ToUpperInvariant();
+                return st is not ("CANCELLED" or "CANCELED" or "REJECTED")
+                       && Math.Abs((a.AppointmentDate - targetUtc).TotalMinutes) < SlotGapMinutes;
+            });
+
+            if (conflict != null)
+            {
+                DateTime nextAvailable = conflict.AppointmentDate.AddMinutes(SlotGapMinutes);
+                return Ok(new
+                {
+                    success = false,
+                    message = $"Time slot conflict: reserved by {conflict.ClientName} ({conflict.PetName}) at {conflict.AppointmentDate:hh:mm tt}. Next available slot is {nextAvailable:hh:mm tt}."
+                });
+            }
+
+            var appt = new AppointmentModel
+            {
+                ClientName = resolvedClientName,
+                ClientEmail = resolvedEmail,
+                PetName = req.PetName.Trim(),
+                Service = req.Service.Trim(),
+                Address = resolvedAddress,
+                PetPhoto = resolvedPhoto,
+                AppointmentDate = targetUtc,
+                Status = "PENDING",
+                Reason = string.Empty
+            };
+
+            _context.Appointments.Add(appt);
+            await _context.SaveChangesAsync();
+            _context.AppointmentStatusHistories.Add(new AppointmentStatusHistory
+            {
+                AppointmentId = appt.Id,
+                PreviousStatus = string.Empty,
+                NewStatus = "PENDING",
+                NewAppointmentDate = appt.AppointmentDate,
+                Reason = "Appointment booked by client.",
+                ChangedBy = resolvedEmail.Length > 0 ? resolvedEmail : resolvedClientName,
+                ChangedAtUtc = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                success = true,
+                appointment = new
+                {
+                    id = appt.Id.ToString(),
+                    clientName = appt.ClientName,
+                    clientEmail = resolvedEmail,
+                    address = resolvedAddress,
+                    petName = appt.PetName,
+                    petPhoto = resolvedPhoto,
+                    petPhotoData = resolvedPhoto,
+                    photoData = resolvedPhoto,
+                    service = appt.Service,
+                    appointmentDate = appt.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    rawDate = appt.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    reason = appt.Reason,
+                    status = appt.Status
+                }
+            });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RescheduleAppointment(
+            [FromBody] RescheduleAppointmentRequest? req)
+        {
+            if (req == null || string.IsNullOrWhiteSpace(req.Id))
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Appointment ID is required."
+                });
+            }
+
+            if (req.AppointmentDate == default)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "A valid new appointment date is required."
+                });
+            }
+
+            if (!int.TryParse(req.Id, out int appointmentId))
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Invalid appointment ID."
+                });
+            }
+
+            var appointment = await _context.Appointments
+                .FirstOrDefaultAsync(a => a.Id == appointmentId);
+
+            if (appointment == null)
+            {
+                return NotFound(new
+                {
+                    success = false,
+                    message = "Appointment not found in the database. No changes were saved."
+                });
+            }
+
+            DateTime newDateUtc = req.AppointmentDate.Kind switch
+            {
+                DateTimeKind.Utc => req.AppointmentDate,
+                DateTimeKind.Local => req.AppointmentDate.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(req.AppointmentDate, DateTimeKind.Local).ToUniversalTime()
+            };
+
+            DateTime windowStart = newDateUtc.AddMinutes(-SlotGapMinutes);
+            DateTime windowEnd = newDateUtc.AddMinutes(SlotGapMinutes);
+
+            var nearbyAppointments = await _context.Appointments
+                .AsNoTracking()
+                .Where(a =>
+                    a.Id != appointment.Id &&
+                    a.AppointmentDate > windowStart &&
+                    a.AppointmentDate < windowEnd)
+                .ToListAsync();
+
+            var conflict = nearbyAppointments.FirstOrDefault(a =>
+            {
+                string status = (a.Status ?? "PENDING").Trim().ToUpperInvariant();
+
+                return status is not ("CANCELLED" or "CANCELED" or "REJECTED")
+                    && Math.Abs((a.AppointmentDate - newDateUtc).TotalMinutes) < SlotGapMinutes;
+            });
+
+            if (conflict != null)
+            {
+                return Conflict(new
+                {
+                    success = false,
+                    message = $"That time slot is unavailable because it is reserved by {conflict.ClientName} for {conflict.PetName}."
+                });
+            }
+
+            var previousDate = appointment.AppointmentDate;
+            var previousStatus = appointment.Status ?? "PENDING";
+            var rescheduleReason = (req.Reason ?? req.Remarks ?? string.Empty).Trim();
+
+            appointment.AppointmentDate = newDateUtc;
+            appointment.Status = "RESCHEDULED";
+            appointment.Reason = rescheduleReason;
+
+            _context.AppointmentStatusHistories.Add(new AppointmentStatusHistory
+            {
+                AppointmentId = appointment.Id,
+                PreviousStatus = previousStatus,
+                NewStatus = "RESCHEDULED",
+                PreviousAppointmentDate = previousDate,
+                NewAppointmentDate = newDateUtc,
+                Reason = rescheduleReason,
+                ChangedBy = HttpContext.Session.GetString("UserEmail") ?? "Client",
+                ChangedAtUtc = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            await WriteActivityLogAsync(
+                action: "Appointment Rescheduled",
+                target: $"#APT-{appointment.Id}",
+                details: appointment.Reason
+            );
+
+            return Ok(new
+            {
+                success = true,
+                id = appointment.Id.ToString(),
+                clientName = appointment.ClientName,
+                petName = appointment.PetName,
+                service = appointment.Service,
+                appointmentDate = appointment.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                rawDate = appointment.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                status = appointment.Status,
+                reason = appointment.Reason,
+                message = "Appointment successfully rescheduled."
+            });
         }
 
         [HttpPost]
@@ -124,6 +457,13 @@ namespace MyPetcare.Controllers
         {
             var online = GetCurrentOnlineAdmins();
             return Ok(new { success = true, count = online.Count, onlineAdmins = online });
+        }
+
+        [HttpGet]
+        public IActionResult GetOnlineAdmins()
+        {
+            var online = GetCurrentOnlineAdmins();
+            return Json(new { success = true, count = online.Count, onlineAdmins = online });
         }
 
         [HttpPost]
@@ -182,15 +522,13 @@ namespace MyPetcare.Controllers
                 return BadRequest(new { success = false, message = "Appointment ID is required." });
 
             var appt = await _context.Appointments.FirstOrDefaultAsync(a => a.Id.ToString() == req.Id);
-            if (appt == null)
-                return NotFound(new { success = false, message = "Appointment not found." });
 
             string rawStatus = string.IsNullOrWhiteSpace(req.Status) ? "CONFIRMED" : req.Status.Trim();
             string upperStatus = rawStatus.ToUpperInvariant();
 
             string canonicalStatus = upperStatus switch
             {
-                "CONFIRM" or "CONFIRMED" => "CONFIRMED",
+                "CONFIRM" or "CONFIRMED" or "APPROVED" => "CONFIRMED",
                 "REJECT" or "REJECTED" => "REJECTED",
                 "COMPLETE" or "COMPLETED" => "COMPLETED",
                 "CANCEL" or "CANCELLED" or "CANCELED" => "CANCELLED",
@@ -198,13 +536,45 @@ namespace MyPetcare.Controllers
                 _ => upperStatus
             };
 
+            if (appt == null)
+            {
+                return NotFound(new
+                {
+                    success = false,
+                    message = "Appointment not found in the database. No changes were saved."
+                });
+            }
+
+            string? requestReason = !string.IsNullOrWhiteSpace(req.Remarks)
+                ? req.Remarks.Trim()
+                : (!string.IsNullOrWhiteSpace(req.Reason) ? req.Reason.Trim() : null);
+
+            var previousStatus = appt.Status ?? string.Empty;
+            var currentAppointmentDate = appt.AppointmentDate;
             appt.Status = canonicalStatus;
+
+            if (requestReason != null)
+            {
+                appt.Reason = requestReason;
+            }
+
+            _context.AppointmentStatusHistories.Add(new AppointmentStatusHistory
+            {
+                AppointmentId = appt.Id,
+                PreviousStatus = previousStatus,
+                NewStatus = canonicalStatus,
+                PreviousAppointmentDate = currentAppointmentDate,
+                NewAppointmentDate = currentAppointmentDate,
+                Reason = requestReason ?? string.Empty,
+                ChangedBy = HttpContext.Session.GetString("UserEmail") ?? User?.Identity?.Name ?? "Admin",
+                ChangedAtUtc = DateTime.UtcNow
+            });
             await _context.SaveChangesAsync();
 
             await WriteActivityLogAsync(
                 action: $"Marked {canonicalStatus}",
                 target: $"#APT-{appt.Id}",
-                details: string.IsNullOrWhiteSpace(req.Remarks) ? null : req.Remarks
+                details: requestReason
             );
 
             bool emailSent = false;
@@ -213,14 +583,14 @@ namespace MyPetcare.Controllers
             if (canonicalStatus is "CONFIRMED" or "REJECTED" or "COMPLETED")
             {
                 string trimmedClientName = (appt.ClientName ?? string.Empty).Trim();
-                string? targetEmail = null;
+                string? targetEmail = GetOptionalStringProperty(appt, "ClientEmail") ?? GetOptionalStringProperty(appt, "Email");
                 string? resolvedAddress = GetOptionalStringProperty(appt, "Address");
 
-                if (trimmedClientName.Contains('@'))
+                if (string.IsNullOrWhiteSpace(targetEmail) && trimmedClientName.Contains('@'))
                 {
                     targetEmail = trimmedClientName;
                 }
-                else if (!string.IsNullOrWhiteSpace(trimmedClientName))
+                else if (string.IsNullOrWhiteSpace(targetEmail) && !string.IsNullOrWhiteSpace(trimmedClientName))
                 {
                     var clientUser = await _context.Users
                         .AsNoTracking()
@@ -267,7 +637,7 @@ namespace MyPetcare.Controllers
                                     safeService,
                                     appt.AppointmentDate,
                                     address: resolvedAddress,
-                                    remarks: req.Remarks
+                                    remarks: requestReason
                                 );
                                 emailSent = true;
                                 emailMessage = $"Confirmation email sent to {targetEmail.Trim()}.";
@@ -281,7 +651,7 @@ namespace MyPetcare.Controllers
                                     safeService,
                                     appt.AppointmentDate,
                                     address: resolvedAddress,
-                                    remarks: req.Remarks
+                                    remarks: requestReason
                                 );
                                 emailSent = true;
                                 emailMessage = $"Rejection email sent to {targetEmail.Trim()}.";
@@ -295,7 +665,7 @@ namespace MyPetcare.Controllers
                                     safeService,
                                     appt.AppointmentDate,
                                     address: resolvedAddress,
-                                    remarks: req.Remarks
+                                    remarks: requestReason
                                 );
                                 emailSent = true;
                                 emailMessage = $"Completion email sent to {targetEmail.Trim()}.";
@@ -321,11 +691,85 @@ namespace MyPetcare.Controllers
                 petName = appt.PetName,
                 service = appt.Service,
                 status = appt.Status,
+                reason = appt.Reason,
                 emailSent,
                 message = string.IsNullOrWhiteSpace(emailMessage)
                     ? $"Appointment status updated to {appt.Status}."
                     : emailMessage
             });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ArchiveAppointment([FromBody] ArchiveAppointmentRequest req)
+        {
+            if (req == null || string.IsNullOrWhiteSpace(req.Id))
+                return BadRequest(new { success = false, message = "Appointment ID is required." });
+
+            var appt = await _context.Appointments.FirstOrDefaultAsync(a => a.Id.ToString() == req.Id);
+            if (appt != null)
+            {
+                var archivedProp = appt.GetType().GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+                if (archivedProp != null && archivedProp.CanWrite && archivedProp.PropertyType == typeof(bool))
+                {
+                    archivedProp.SetValue(appt, true);
+                    await _context.SaveChangesAsync();
+                }
+            }
+
+            await WriteActivityLogAsync(
+                action: "Archived Appointment",
+                target: $"#APT-{req.Id}",
+                details: !string.IsNullOrWhiteSpace(req.PetName) ? $"{req.PetName} ({req.ClientName})" : null
+            );
+
+            return Ok(new { success = true, id = req.Id });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RestoreAppointment([FromBody] ArchiveAppointmentRequest req)
+        {
+            if (req == null || string.IsNullOrWhiteSpace(req.Id))
+                return BadRequest(new { success = false, message = "Appointment ID is required." });
+
+            var appt = await _context.Appointments.FirstOrDefaultAsync(a => a.Id.ToString() == req.Id);
+            if (appt != null)
+            {
+                var archivedProp = appt.GetType().GetProperty("IsArchived", BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+                if (archivedProp != null && archivedProp.CanWrite && archivedProp.PropertyType == typeof(bool))
+                {
+                    archivedProp.SetValue(appt, false);
+                    await _context.SaveChangesAsync();
+                }
+            }
+
+            await WriteActivityLogAsync(
+                action: "Restored Appointment",
+                target: $"#APT-{req.Id}",
+                details: !string.IsNullOrWhiteSpace(req.PetName) ? $"{req.PetName} ({req.ClientName})" : null
+            );
+
+            return Ok(new { success = true, id = req.Id });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteAppointmentPermanently([FromBody] ArchiveAppointmentRequest req)
+        {
+            if (req == null || string.IsNullOrWhiteSpace(req.Id))
+                return BadRequest(new { success = false, message = "Appointment ID is required." });
+
+            var appt = await _context.Appointments.FirstOrDefaultAsync(a => a.Id.ToString() == req.Id);
+            if (appt != null)
+            {
+                _context.Appointments.Remove(appt);
+                await _context.SaveChangesAsync();
+            }
+
+            await WriteActivityLogAsync(
+                action: "Deleted Archived Appointment",
+                target: $"#APT-{req.Id}"
+            );
+
+            return Ok(new { success = true, id = req.Id });
         }
 
         private static string? GetOptionalStringProperty(object? target, string propertyName)
@@ -335,6 +779,16 @@ namespace MyPetcare.Controllers
             if (prop == null || prop.PropertyType != typeof(string)) return null;
             string? val = prop.GetValue(target) as string;
             return string.IsNullOrWhiteSpace(val) ? null : val.Trim();
+        }
+
+        private static void SetOptionalStringProperty(object? target, string propertyName, string? value)
+        {
+            if (target == null || string.IsNullOrWhiteSpace(value)) return;
+            PropertyInfo? prop = target.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            if (prop != null && prop.CanWrite && prop.PropertyType == typeof(string))
+            {
+                prop.SetValue(target, value.Trim());
+            }
         }
 
         private static void CopyOptionalStringProperty(object source, object destination, string propertyName)
@@ -521,6 +975,34 @@ namespace MyPetcare.Controllers
             );
 
             return Json(new { success = true, message = "Account created.", role });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteEmployeeAccount([FromBody] DeleteEmployeeRequest req)
+        {
+            if (!IsSuperAdmin())
+                return StatusCode(403, new { success = false, message = "Only Super Admin can delete employee accounts." });
+
+            if (req == null || string.IsNullOrWhiteSpace(req.Email))
+                return BadRequest(new { success = false, message = "Email is required." });
+
+            var email = req.Email.Trim().ToLowerInvariant();
+            if (email == "michaelradovan66@admin.com")
+                return BadRequest(new { success = false, message = "Cannot delete primary Super Admin." });
+
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == email);
+            if (user != null)
+            {
+                _context.Users.Remove(user);
+                await _context.SaveChangesAsync();
+            }
+
+            await WriteActivityLogAsync(
+                action: "Deleted Employee Account",
+                target: email
+            );
+
+            return Ok(new { success = true });
         }
 
         [HttpPost]

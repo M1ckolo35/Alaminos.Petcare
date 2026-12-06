@@ -1,29 +1,64 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MyPetcare.Data;
 using MyPetcare.Models;
-using System.Collections.Concurrent;
+using MyPetcare.Services;
 using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace MyPetcare.Controllers
 {
+    public class LoginModel
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public bool AcceptedPrivacyPolicy { get; set; }
+    }
+
+    public class SendOtpRequest
+    {
+        public string? Channel { get; set; }
+        public string? Email { get; set; }
+        public string? Contact { get; set; }
+        public string? Purpose { get; set; }
+    }
+
+    public class RegisterClientRequest
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string Otp { get; set; } = string.Empty;
+        public bool AcceptedPrivacyPolicy { get; set; }
+    }
+
+    public class ForgotPasswordRequest
+    {
+        public string Email { get; set; } = string.Empty;
+        public string NewPassword { get; set; } = string.Empty;
+    }
+
     public class AccountController : Controller
     {
-        private readonly ApplicationDbContext _context;
-        private readonly IConfiguration _configuration;
-        private static readonly HttpClient _httpClient = new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(15)
-        };
-        private static readonly Regex PasswordPattern = new Regex(@"^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$", RegexOptions.Compiled);
-        private static readonly ConcurrentDictionary<string, (string Code, DateTime ExpiresAt)> _otpStore = new();
+        private const string SuperAdminEmail = "michaelradovan66@admin.com";
+        private const string OtpCodeSessionKey = "RegisterOtpCode";
+        private const string OtpEmailSessionKey = "RegisterOtpEmail";
+        private const string OtpExpirySessionKey = "RegisterOtpExpiryUtc";
+        private static readonly Regex StrongPasswordRegex =
+            new(@"^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$", RegexOptions.Compiled);
 
-        public AccountController(ApplicationDbContext context, IConfiguration configuration)
+        private readonly ApplicationDbContext _context;
+        private readonly IEmailService? _emailService;
+        private readonly IConfiguration? _configuration;
+
+        public AccountController(
+            ApplicationDbContext context,
+            IEmailService? emailService = null,
+            IConfiguration? configuration = null)
         {
             _context = context;
+            _emailService = emailService;
             _configuration = configuration;
         }
 
@@ -33,446 +68,416 @@ namespace MyPetcare.Controllers
             return View();
         }
 
-        // GET: Account/Login (in case navigated directly)
-        public IActionResult Login()
-        {
-            return View("Index");
-        }
-
-        private static string NormalizePhoneEmail(string phone)
-        {
-            var digitsOnly = Regex.Replace(phone.Trim(), @"\D", "");
-            return $"{digitsOnly}@phone.mypetcare.local";
-        }
-
-        private static string ResolveLoginEmail(string? channel, string? email, string? phone)
-        {
-            if (string.Equals(channel, "phone", StringComparison.OrdinalIgnoreCase))
-            {
-                return NormalizePhoneEmail(phone ?? string.Empty);
-            }
-            return (email ?? string.Empty).Trim();
-        }
-
-        private static bool VerifyAndConsumeOtp(string contact, string? otp)
-        {
-            if (string.IsNullOrWhiteSpace(otp) || !Regex.IsMatch(otp.Trim(), @"^\d{6}$"))
-            {
-                return false;
-            }
-
-            string key = contact.Trim().ToLowerInvariant();
-            if (!_otpStore.TryGetValue(key, out var entry))
-            {
-                return false;
-            }
-
-            if (entry.ExpiresAt < DateTime.UtcNow || entry.Code != otp.Trim())
-            {
-                return false;
-            }
-
-            _otpStore.TryRemove(key, out _);
-            return true;
-        }
-
-        private async Task<(bool Ok, string Error)> SendOtpEmailAsync(string recipientEmail, string otpCode)
-        {
-            string apiKey = (_configuration["Brevo:ApiKey"] ?? string.Empty).Trim();
-            string senderEmail = (_configuration["Brevo:SenderEmail"] ?? string.Empty).Trim();
-            string senderName = (_configuration["Brevo:SenderName"] ?? "MyPetcare").Trim();
-
-            if (string.IsNullOrWhiteSpace(apiKey) ||
-                string.IsNullOrWhiteSpace(senderEmail) ||
-                apiKey.Contains("your-brevo-api-key", StringComparison.OrdinalIgnoreCase) ||
-                senderEmail.Contains("your-verified-sender", StringComparison.OrdinalIgnoreCase))
-            {
-                return (false, "Configure Brevo:ApiKey and a verified Brevo:SenderEmail in appsettings.json.");
-            }
-
-            var payload = new
-            {
-                sender = new { name = senderName, email = senderEmail },
-                to = new[] { new { email = recipientEmail } },
-                subject = "Your MyPetcare Verification OTP",
-                textContent = $"Hello,\n\nYour 6-digit verification OTP is: {otpCode}\n\nThis code is valid for 5 minutes. If you did not request this, please ignore this email."
-            };
-
-            using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.brevo.com/v3/smtp/email");
-            request.Headers.Add("api-key", apiKey);
-            request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-
-            using var response = await _httpClient.SendAsync(request);
-            if (!response.IsSuccessStatusCode)
-            {
-                string responseBody = await response.Content.ReadAsStringAsync();
-                return (false, $"Brevo API error ({(int)response.StatusCode}): {responseBody}");
-            }
-
-            return (true, string.Empty);
-        }
-
+        // POST: Account/Login
         [HttpPost]
-        public async Task<IActionResult> SendOtp([FromBody] SendOtpDto? model)
+        public async Task<IActionResult> Login([FromBody] LoginModel model)
         {
-            string targetContact = !string.IsNullOrWhiteSpace(model?.Contact)
-                ? model!.Contact.Trim()
-                : (model?.Email?.Trim() ?? string.Empty);
-
-            if (model == null || string.IsNullOrWhiteSpace(targetContact))
-            {
-                return Json(new { success = false, message = "Please enter your email or phone number first." });
-            }
-
-            string contact = targetContact;
-            string key = contact.ToLowerInvariant();
-            string code = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
-
-            bool isEmailChannel = string.Equals(model.Channel, "email", StringComparison.OrdinalIgnoreCase) || contact.Contains('@');
-
-            if (isEmailChannel)
-            {
-                try
-                {
-                    var (sent, apiError) = await SendOtpEmailAsync(contact, code);
-                    if (!sent)
-                    {
-                        return Json(new { success = false, message = apiError });
-                    }
-
-                    _otpStore[key] = (code, DateTime.UtcNow.AddMinutes(5));
-                    return Json(new
-                    {
-                        success = true,
-                        message = $"OTP sent to {contact}. Check your inbox or Spam folder."
-                    });
-                }
-                catch (Exception ex)
-                {
-                    _otpStore[key] = (code, DateTime.UtcNow.AddMinutes(5));
-                    return Json(new
-                    {
-                        success = true,
-                        message = $"Email API request failed ({ex.GetBaseException().Message}). Dev OTP generated for {contact}.",
-                        devOtp = code
-                    });
-                }
-            }
-
-            // Phone number fallback (no SMS gateway configured yet, so devOtp is returned)
-            _otpStore[key] = (code, DateTime.UtcNow.AddMinutes(5));
-            return Json(new
-            {
-                success = true,
-                message = $"OTP generated for {contact}.",
-                devOtp = code
-            });
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Login([FromBody] LoginModel? model)
-        {
-            if (model == null || string.IsNullOrWhiteSpace(model.Password))
-            {
-                return Json(new { success = false, message = "Please enter your credentials and password." });
-            }
-
-            if (!model.AcceptedPrivacyPolicy)
-            {
-                return Json(new { success = false, message = "You must agree to the Privacy Policy before logging in." });
-            }
-
-            bool isPhone = string.Equals(model.Channel, "phone", StringComparison.OrdinalIgnoreCase);
-            string rawInput = isPhone ? model.Phone.Trim() : model.Email.Trim();
-
-            if (string.IsNullOrWhiteSpace(rawInput))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = isPhone ? "Please enter your phone number." : "Please enter your email address."
-                });
-            }
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 
             try
             {
-                string lookupEmail = ResolveLoginEmail(model.Channel, model.Email, model.Phone);
-                string normalizedLookup = lookupEmail.ToLowerInvariant();
+                if (model == null ||
+                    string.IsNullOrWhiteSpace(model.Email) ||
+                    string.IsNullOrWhiteSpace(model.Password))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Please enter both email and password."
+                    });
+                }
+
+                string email = model.Email.Trim().ToLowerInvariant();
+                string password = model.Password;
 
                 var existingUser = await _context.Users
                     .AsNoTracking()
-                    .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedLookup && u.Password == model.Password);
+                    .Where(u => u.Email != null &&
+                                EF.Functions.ILike(u.Email, email))
+                    .Select(u => new
+                    {
+                        u.Email,
+                        u.Password,
+                        u.FullName,
+                        u.Role
+                    })
+                    .FirstOrDefaultAsync(cts.Token);
 
-                if (existingUser == null)
+                if (existingUser == null ||
+                    !string.Equals(existingUser.Password, password, StringComparison.Ordinal))
                 {
-                    return Json(new { success = false, message = "Invalid credentials or password." });
-                }
-
-                string roleValue = existingUser.Role ?? string.Empty;
-                bool isAdmin = (!isPhone && rawInput.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase)) ||
-                               roleValue.Contains("Admin", StringComparison.OrdinalIgnoreCase) ||
-                               roleValue.Equals("Editor", StringComparison.OrdinalIgnoreCase);
-
-                if (isAdmin)
-                {
-                    string normalizedRole = roleValue.Equals("Editor", StringComparison.OrdinalIgnoreCase)
-                        ? "Editor"
-                        : "SuperAdmin";
-
-                    HttpContext.Session.SetString("UserEmail", existingUser.Email);
-                    HttpContext.Session.SetString("UserRole", normalizedRole);
-
                     return Json(new
                     {
-                        success = true,
-                        role = normalizedRole,
-                        redirectUrl = Url.Action("AdminDashboard", "Home") ?? "/Home/AdminDashboard"
+                        success = false,
+                        message = "Invalid email or password."
                     });
                 }
-                else
+
+                string role = !string.IsNullOrWhiteSpace(existingUser.Role)
+                    ? existingUser.Role.Trim()
+                    : (email.Equals(SuperAdminEmail, StringComparison.OrdinalIgnoreCase)
+                        ? "SuperAdmin"
+                        : (email.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase)
+                            ? "Editor"
+                            : "Client"));
+
+                string resolvedEmail = existingUser.Email ?? email;
+                string resolvedName = string.IsNullOrWhiteSpace(existingUser.FullName)
+                    ? email.Split('@')[0]
+                    : existingUser.FullName.Trim();
+
+                HttpContext.Session.Clear();
+                HttpContext.Session.SetString("UserEmail", resolvedEmail);
+                HttpContext.Session.SetString("UserName", resolvedName);
+                HttpContext.Session.SetString("UserRole", role);
+                await HttpContext.Session.CommitAsync(cts.Token);
+
+                bool isAdmin =
+                    email.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase)
+                    || role.Equals("SuperAdmin", StringComparison.OrdinalIgnoreCase)
+                    || role.Equals("Super Admin", StringComparison.OrdinalIgnoreCase)
+                    || role.Equals("Editor", StringComparison.OrdinalIgnoreCase);
+
+                string redirectUrl = isAdmin
+                    ? (Url.Action("Dashboard", "Admin") ?? "/Admin/Dashboard")
+                    : (Url.Action("ClientDashboard", "Home") ?? "/Home/ClientDashboard");
+
+                return Json(new
                 {
-                    HttpContext.Session.SetString("UserEmail", existingUser.Email);
-                    HttpContext.Session.SetString("UserRole", string.IsNullOrWhiteSpace(roleValue) ? "Client Account" : roleValue);
-
-                    string displayName = !string.IsNullOrWhiteSpace(existingUser.FullName)
-                        ? existingUser.FullName.Trim()
-                        : (!isPhone && rawInput.Contains('@') ? rawInput.Split('@')[0] : "Client");
-
-                    if (!string.IsNullOrEmpty(displayName))
-                    {
-                        displayName = char.ToUpper(displayName[0]) + displayName.Substring(1);
-                    }
-
-                    return Json(new
-                    {
-                        success = true,
-                        role = "Client",
-                        redirectUrl = Url.Action("ClientDashboard", "Home", new { name = displayName }) ?? $"/Home/ClientDashboard?name={Uri.EscapeDataString(displayName)}"
-                    });
-                }
+                    success = true,
+                    role,
+                    userName = resolvedName,
+                    redirectUrl
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                return StatusCode(504, new
+                {
+                    success = false,
+                    message = "Login timed out while connecting to the database. Check your internet or database status."
+                });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "Login error: " + ex.GetBaseException().Message });
+                var baseEx = ex.GetBaseException();
+                string detail = baseEx.Message.Contains("No such host is known", StringComparison.OrdinalIgnoreCase)
+                    ? "Database host unreachable ('No such host is known'). Check your connection string and network."
+                    : baseEx.Message;
+
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = detail
+                });
             }
         }
 
+        // POST: Account/SendOtp
         [HttpPost]
-        public async Task<IActionResult> Register([FromBody] RegisterApiDto? model)
+        public async Task<IActionResult> SendOtp([FromBody] SendOtpRequest req)
         {
-            if (model == null || string.IsNullOrWhiteSpace(model.Password))
-            {
-                return Json(new { success = false, message = "Please fill in all required fields." });
-            }
-
-            if (!model.AcceptedPrivacyPolicy)
-            {
-                return Json(new { success = false, message = "You must agree to the Privacy Policy before registering." });
-            }
-
-            string method = (model.Method ?? "email").Trim().ToLowerInvariant();
-            bool isPhone = method == "phone";
-
-            string rawContact = isPhone ? model.Phone.Trim() : model.Email.Trim();
-
-            if (string.IsNullOrWhiteSpace(rawContact))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = isPhone ? "Please enter your phone number." : "Please enter your email address."
-                });
-            }
-
-            if (!isPhone && rawContact.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase))
-            {
-                return Json(new { success = false, message = "Admin accounts cannot be registered publicly." });
-            }
-
-            if (!PasswordPattern.IsMatch(model.Password))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "Password must be at least 8 characters long and contain letters, numbers, and special characters."
-                });
-            }
-
-            if (!VerifyAndConsumeOtp(rawContact, model.Otp))
-            {
-                return Json(new { success = false, message = "Invalid or expired 6-digit OTP. Please request a new OTP and try again." });
-            }
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 
             try
             {
-                string accountEmail = isPhone ? NormalizePhoneEmail(rawContact) : rawContact.Trim();
-                string normalizedEmail = accountEmail.ToLowerInvariant();
+                string rawEmail = (req?.Email ?? req?.Contact ?? string.Empty)
+                    .Trim()
+                    .ToLowerInvariant();
 
-                bool exists = await _context.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
+                if (string.IsNullOrWhiteSpace(rawEmail) || !rawEmail.Contains('@'))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Please enter a valid email address."
+                    });
+                }
+
+                bool alreadyExists = await _context.Users
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Email != null &&
+                                   EF.Functions.ILike(u.Email, rawEmail), cts.Token);
+
+                if (alreadyExists)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "An account with this email already exists."
+                    });
+                }
+
+                string otp = RandomNumberGenerator
+                    .GetInt32(100000, 1000000)
+                    .ToString("D6");
+
+                DateTime expiresUtc = DateTime.UtcNow.AddMinutes(10);
+
+                HttpContext.Session.SetString(OtpCodeSessionKey, otp);
+                HttpContext.Session.SetString(OtpEmailSessionKey, rawEmail);
+                HttpContext.Session.SetString(OtpExpirySessionKey, expiresUtc.ToString("O"));
+                await HttpContext.Session.CommitAsync(cts.Token);
+
+                string apiKey = (_configuration?["Brevo:ApiKey"] ?? string.Empty).Trim();
+                string senderEmail = (_configuration?["Brevo:SenderEmail"] ?? string.Empty).Trim();
+
+                if (!string.IsNullOrWhiteSpace(apiKey) &&
+                    !string.IsNullOrWhiteSpace(senderEmail) &&
+                    _emailService != null)
+                {
+                    try
+                    {
+                        await _emailService.SendBookingConfirmedEmailAsync(
+                            rawEmail,
+                            rawEmail.Split('@')[0],
+                            "Account Verification",
+                            $"Your MyPetcare verification OTP is: {otp}",
+                            expiresUtc.ToLocalTime(),
+                            remarks: "Enter this 6-digit OTP to complete your registration. Valid for 10 minutes."
+                        );
+
+                        return Json(new
+                        {
+                            success = true,
+                            message = $"6-digit OTP sent to {rawEmail}."
+                        });
+                    }
+                    catch
+                    {
+                        return Json(new
+                        {
+                            success = true,
+                            devOtp = otp,
+                            message = $"OTP generated for {rawEmail} (email delivery fallback)."
+                        });
+                    }
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    devOtp = otp,
+                    message = $"OTP ready for {rawEmail}."
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                return StatusCode(504, new
+                {
+                    success = false,
+                    message = "OTP request timed out while checking the database."
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = ex.GetBaseException().Message
+                });
+            }
+        }
+
+        // POST: Account/Register
+        [HttpPost]
+        public async Task<IActionResult> Register([FromBody] RegisterClientRequest req)
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+
+            try
+            {
+                if (req == null ||
+                    string.IsNullOrWhiteSpace(req.Name) ||
+                    string.IsNullOrWhiteSpace(req.Email) ||
+                    string.IsNullOrWhiteSpace(req.Password))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Please complete all required registration fields."
+                    });
+                }
+
+                if (!StrongPasswordRegex.IsMatch(req.Password))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Password must be at least 8 characters and include a letter, number, and special character."
+                    });
+                }
+
+                if (!req.AcceptedPrivacyPolicy)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Please agree to the Privacy Policy first."
+                    });
+                }
+
+                string normalizedEmail = req.Email.Trim().ToLowerInvariant();
+                string enteredOtp = (req.Otp ?? string.Empty).Trim();
+
+                string? savedOtp = HttpContext.Session.GetString(OtpCodeSessionKey);
+                string? savedEmail = HttpContext.Session.GetString(OtpEmailSessionKey);
+                string? savedExpiryStr = HttpContext.Session.GetString(OtpExpirySessionKey);
+
+                bool validExpiry =
+                    DateTime.TryParse(
+                        savedExpiryStr,
+                        null,
+                        System.Globalization.DateTimeStyles.RoundtripKind,
+                        out DateTime expiryUtc)
+                    && DateTime.UtcNow <= expiryUtc;
+
+                if (string.IsNullOrWhiteSpace(savedOtp) ||
+                    !string.Equals(savedEmail, normalizedEmail, StringComparison.OrdinalIgnoreCase) ||
+                    !validExpiry ||
+                    !string.Equals(savedOtp, enteredOtp, StringComparison.Ordinal))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Invalid or expired 6-digit OTP. Please request a new OTP."
+                    });
+                }
+
+                bool exists = await _context.Users
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Email != null &&
+                                   EF.Functions.ILike(u.Email, normalizedEmail), cts.Token);
+
                 if (exists)
                 {
                     return Json(new
                     {
                         success = false,
-                        message = isPhone ? "Phone number is already registered!" : "Email is already registered!"
+                        message = "An account with this email is already registered."
                     });
-                }
-
-                string fallbackName = "Client";
-                if (!isPhone && rawContact.Contains('@'))
-                {
-                    string rawName = rawContact.Split('@')[0];
-                    if (!string.IsNullOrEmpty(rawName))
-                        fallbackName = char.ToUpper(rawName[0]) + rawName.Substring(1);
                 }
 
                 var newUser = new User
                 {
-                    FullName = string.IsNullOrWhiteSpace(model.Name) ? fallbackName : model.Name.Trim(),
-                    Email = accountEmail,
-                    Password = model.Password,
-                    Role = "Client Account"
+                    FullName = req.Name.Trim(),
+                    Email = normalizedEmail,
+                    Password = req.Password,
+                    Role = normalizedEmail.EndsWith("@admin.com", StringComparison.OrdinalIgnoreCase)
+                        ? "Editor"
+                        : "Client"
                 };
 
                 _context.Users.Add(newUser);
-                await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync(cts.Token);
 
-                return Json(new { success = true, message = "Client registration successful! You can now log in." });
+                HttpContext.Session.Remove(OtpCodeSessionKey);
+                HttpContext.Session.Remove(OtpEmailSessionKey);
+                HttpContext.Session.Remove(OtpExpirySessionKey);
+                await HttpContext.Session.CommitAsync(cts.Token);
+
+                return Json(new
+                {
+                    success = true,
+                    message = "Account created successfully! You can now log in."
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                return StatusCode(504, new
+                {
+                    success = false,
+                    message = "Registration timed out while connecting to the database."
+                });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "An error occurred: " + ex.GetBaseException().Message });
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = ex.GetBaseException().Message
+                });
             }
         }
 
+        // POST: Account/ForgotPassword
         [HttpPost]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto? model)
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest req)
         {
-            string target = !string.IsNullOrWhiteSpace(model?.Contact)
-                ? model!.Contact.Trim()
-                : (model?.Email?.Trim() ?? string.Empty);
-
-            if (model == null || string.IsNullOrWhiteSpace(target) || string.IsNullOrWhiteSpace(model.NewPassword))
-            {
-                return Json(new { success = false, message = "Please fill in all required fields." });
-            }
-
-            if (!PasswordPattern.IsMatch(model.NewPassword))
-            {
-                return Json(new { success = false, message = "Password must be at least 8 characters long and include letters, numbers, and special characters." });
-            }
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 
             try
             {
-                string resolvedTarget = target.Contains('@') ? target : NormalizePhoneEmail(target);
-                string normalized = resolvedTarget.ToLowerInvariant();
+                if (req == null ||
+                    string.IsNullOrWhiteSpace(req.Email) ||
+                    string.IsNullOrWhiteSpace(req.NewPassword))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Email and new password are required."
+                    });
+                }
+
+                if (!StrongPasswordRegex.IsMatch(req.NewPassword))
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Password must be at least 8 characters and include a letter, number, and special character."
+                    });
+                }
+
+                string normalizedEmail = req.Email.Trim().ToLowerInvariant();
 
                 var user = await _context.Users
-                    .FirstOrDefaultAsync(u => u.Email.ToLower() == normalized);
+                    .FirstOrDefaultAsync(u =>
+                        u.Email != null &&
+                        EF.Functions.ILike(u.Email, normalizedEmail), cts.Token);
 
                 if (user == null)
                 {
-                    return Json(new { success = false, message = "Email address or phone number not found." });
+                    return Json(new
+                    {
+                        success = false,
+                        message = "No account found with that email address."
+                    });
                 }
 
-                user.Password = model.NewPassword;
-                await _context.SaveChangesAsync();
+                user.Password = req.NewPassword;
+                await _context.SaveChangesAsync(cts.Token);
 
-                return Json(new { success = true, message = "Password updated successfully! You can now log in." });
+                return Json(new
+                {
+                    success = true,
+                    message = "Password updated successfully."
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                return StatusCode(504, new
+                {
+                    success = false,
+                    message = "Password reset timed out while connecting to the database."
+                });
             }
             catch (Exception ex)
             {
-                return Json(new { success = false, message = "An error occurred: " + ex.GetBaseException().Message });
+                return StatusCode(500, new
+                {
+                    success = false,
+                    message = ex.GetBaseException().Message
+                });
             }
         }
 
+        // GET: Account/Logout
         [HttpGet]
-        public IActionResult Logout()
+        public async Task<IActionResult> Logout()
         {
             HttpContext.Session.Clear();
+            await HttpContext.Session.CommitAsync();
             return RedirectToAction("Index", "Account");
         }
-
-        [HttpPost]
-        public async Task<IActionResult> AddFriend([FromBody] FriendRequestModel model)
-        {
-            if (string.IsNullOrEmpty(model.UserEmail) || string.IsNullOrEmpty(model.FriendEmail))
-                return Json(new { success = false, message = "Invalid email inputs." });
-
-            if (model.UserEmail.ToLower() == model.FriendEmail.ToLower())
-                return Json(new { success = false, message = "You cannot add yourself as a friend!" });
-
-            var targetUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == model.FriendEmail.ToLower());
-            if (targetUser == null)
-                return Json(new { success = false, message = "Account not found." });
-
-            var existing = await _context.Friends.FirstOrDefaultAsync(f =>
-                (f.UserEmail == model.UserEmail && f.FriendEmail == model.FriendEmail) ||
-                (f.UserEmail == model.FriendEmail && f.FriendEmail == model.UserEmail));
-
-            if (existing != null)
-                return Json(new { success = false, message = "Already friends or request pending." });
-
-            _context.Friends.Add(new FriendModel { UserEmail = model.UserEmail, FriendEmail = model.FriendEmail, Status = "Accepted" });
-            await _context.SaveChangesAsync();
-
-            return Json(new { success = true, message = $"Added {targetUser.FullName ?? targetUser.Email} as a friend!" });
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetFriendsList(string userEmail)
-        {
-            var friendEmails = await _context.Friends
-                .Where(f => f.UserEmail == userEmail || f.FriendEmail == userEmail)
-                .Select(f => f.UserEmail == userEmail ? f.FriendEmail : f.UserEmail)
-                .ToListAsync();
-
-            var friends = await _context.Users
-                .Where(u => friendEmails.Contains(u.Email))
-                .Select(u => new
-                {
-                    email = u.Email,
-                    name = u.FullName ?? u.Email,
-                    avatarJson = u.ProfileAvatarJson
-                })
-                .ToListAsync();
-
-            return Json(new { success = true, friends });
-        }
-    }
-
-    public class SendOtpDto
-    {
-        public string Channel { get; set; } = "email";
-        public string Contact { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string Purpose { get; set; } = "register";
-    }
-
-    public class LoginModel
-    {
-        public string Channel { get; set; } = "email";
-        public string Email { get; set; } = string.Empty;
-        public string Phone { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
-        public bool AcceptedPrivacyPolicy { get; set; } = true;
-    }
-
-    public class RegisterApiDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public string Method { get; set; } = "email";
-        public string Email { get; set; } = string.Empty;
-        public string Phone { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
-        public string Otp { get; set; } = string.Empty;
-        public bool AcceptedPrivacyPolicy { get; set; } = true;
-    }
-
-    public class ForgotPasswordDto
-    {
-        public string Contact { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string NewPassword { get; set; } = string.Empty;
     }
 }
