@@ -192,11 +192,15 @@ namespace MyPetcare.Controllers
                 petPhotoData = a.PetPhoto ?? string.Empty,
                 photoData = a.PetPhoto ?? string.Empty,
                 service = a.Service ?? string.Empty,
-                appointmentDate = a.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
-                rawDate = a.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                appointmentDate = FormatAppointmentDateUtc(a.AppointmentDate),
+                rawDate = FormatAppointmentDateUtc(a.AppointmentDate),
                 reason = a.Reason ?? string.Empty,
                 address = a.Address ?? string.Empty,
                 status = a.Status ?? "Pending",
+                isDue = !IsTerminalAppointmentStatus(a.Status) && a.AppointmentDate <= DateTime.UtcNow,
+                dueAtUtc = a.AppointmentDate <= DateTime.UtcNow
+                    ? DateTime.SpecifyKind(a.AppointmentDate, DateTimeKind.Utc).ToString("o")
+                    : null,
                 appointmentHistory = historyByAppointment.TryGetValue(a.Id, out var history) ? history.Cast<object>() : Enumerable.Empty<object>()
             });
 
@@ -242,12 +246,7 @@ namespace MyPetcare.Controllers
             string resolvedAddress = (req.OwnerAddress ?? req.Address ?? string.Empty).Trim();
             string resolvedPhoto = (req.PetPhotoData ?? req.PhotoData ?? string.Empty).Trim();
 
-            DateTime targetUtc = req.AppointmentDate.Kind switch
-            {
-                DateTimeKind.Utc => req.AppointmentDate,
-                DateTimeKind.Local => req.AppointmentDate.ToUniversalTime(),
-                _ => DateTime.SpecifyKind(req.AppointmentDate, DateTimeKind.Local).ToUniversalTime()
-            };
+            DateTime targetUtc = ConvertAppointmentDateToUtc(req.AppointmentDate);
 
             DateTime windowStart = targetUtc.AddMinutes(-SlotGapMinutes);
             DateTime windowEnd = targetUtc.AddMinutes(SlotGapMinutes);
@@ -316,8 +315,8 @@ namespace MyPetcare.Controllers
                     petPhotoData = resolvedPhoto,
                     photoData = resolvedPhoto,
                     service = appt.Service,
-                    appointmentDate = appt.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
-                    rawDate = appt.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    appointmentDate = FormatAppointmentDateUtc(appt.AppointmentDate),
+                    rawDate = FormatAppointmentDateUtc(appt.AppointmentDate),
                     reason = appt.Reason,
                     status = appt.Status
                 }
@@ -367,12 +366,7 @@ namespace MyPetcare.Controllers
                 });
             }
 
-            DateTime newDateUtc = req.AppointmentDate.Kind switch
-            {
-                DateTimeKind.Utc => req.AppointmentDate,
-                DateTimeKind.Local => req.AppointmentDate.ToUniversalTime(),
-                _ => DateTime.SpecifyKind(req.AppointmentDate, DateTimeKind.Local).ToUniversalTime()
-            };
+            DateTime newDateUtc = ConvertAppointmentDateToUtc(req.AppointmentDate);
 
             DateTime windowStart = newDateUtc.AddMinutes(-SlotGapMinutes);
             DateTime windowEnd = newDateUtc.AddMinutes(SlotGapMinutes);
@@ -436,8 +430,8 @@ namespace MyPetcare.Controllers
                 clientName = appointment.ClientName,
                 petName = appointment.PetName,
                 service = appointment.Service,
-                appointmentDate = appointment.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
-                rawDate = appointment.AppointmentDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                appointmentDate = FormatAppointmentDateUtc(appointment.AppointmentDate),
+                rawDate = FormatAppointmentDateUtc(appointment.AppointmentDate),
                 status = appointment.Status,
                 reason = appointment.Reason,
                 message = "Appointment successfully rescheduled."
@@ -516,25 +510,20 @@ namespace MyPetcare.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> UpdateAppointmentStatus([FromBody] ConfirmAppointmentRequest req)
+        public async Task<IActionResult> UpdateAppointmentStatus([FromBody] ConfirmAppointmentRequest? req)
         {
             if (req == null || string.IsNullOrWhiteSpace(req.Id))
-                return BadRequest(new { success = false, message = "Appointment ID is required." });
-
-            var appt = await _context.Appointments.FirstOrDefaultAsync(a => a.Id.ToString() == req.Id);
-
-            string rawStatus = string.IsNullOrWhiteSpace(req.Status) ? "CONFIRMED" : req.Status.Trim();
-            string upperStatus = rawStatus.ToUpperInvariant();
-
-            string canonicalStatus = upperStatus switch
             {
-                "CONFIRM" or "CONFIRMED" or "APPROVED" => "CONFIRMED",
-                "REJECT" or "REJECTED" => "REJECTED",
-                "COMPLETE" or "COMPLETED" => "COMPLETED",
-                "CANCEL" or "CANCELLED" or "CANCELED" => "CANCELLED",
-                "RESCHEDULE" or "RESCHEDULED" => "RESCHEDULED",
-                _ => upperStatus
-            };
+                return BadRequest(new { success = false, message = "Appointment ID is required." });
+            }
+
+            if (!int.TryParse(req.Id, out int appointmentId))
+            {
+                return BadRequest(new { success = false, message = "Invalid appointment ID." });
+            }
+
+            var appt = await _context.Appointments
+                .FirstOrDefaultAsync(a => a.Id == appointmentId);
 
             if (appt == null)
             {
@@ -545,14 +534,83 @@ namespace MyPetcare.Controllers
                 });
             }
 
+            string requestedStatus = (req.Status ?? string.Empty).Trim().ToUpperInvariant();
+            string canonicalStatus = requestedStatus switch
+            {
+                "CONFIRM" or "CONFIRMED" or "APPROVE" or "APPROVED" => "CONFIRMED",
+                "REJECT" or "REJECTED" => "REJECTED",
+                "COMPLETE" or "COMPLETED" or "DONE" => "COMPLETED",
+                "CANCEL" or "CANCELLED" or "CANCELED" => "CANCELLED",
+                "RESCHEDULE" or "RESCHEDULED" => "RESCHEDULED",
+                "DUE" or "PAST DUE" => "DUE",
+                "PENDING" => "PENDING",
+                _ => string.Empty
+            };
+
+            if (string.IsNullOrWhiteSpace(canonicalStatus))
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "Unsupported appointment status."
+                });
+            }
+
+            string previousStatus = (appt.Status ?? "PENDING").Trim().ToUpperInvariant();
             string? requestReason = !string.IsNullOrWhiteSpace(req.Remarks)
                 ? req.Remarks.Trim()
                 : (!string.IsNullOrWhiteSpace(req.Reason) ? req.Reason.Trim() : null);
 
-            var previousStatus = appt.Status ?? string.Empty;
-            var currentAppointmentDate = appt.AppointmentDate;
-            appt.Status = canonicalStatus;
+            // Terminal appointments cannot be reopened by a stale browser tab.
+            if (previousStatus == "COMPLETED" && canonicalStatus != "COMPLETED")
+            {
+                return Conflict(new
+                {
+                    success = false,
+                    message = "This appointment is already completed and cannot be reopened."
+                });
+            }
 
+            if ((previousStatus is "CANCELLED" or "CANCELED" or "REJECTED") &&
+                canonicalStatus is not ("CANCELLED" or "REJECTED"))
+            {
+                return Conflict(new
+                {
+                    success = false,
+                    message = "This appointment is cancelled or rejected and cannot be reopened."
+                });
+            }
+
+            if (canonicalStatus == "DUE" && appt.AppointmentDate > DateTime.UtcNow)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    message = "This appointment has not reached its scheduled date and time yet."
+                });
+            }
+
+            // Idempotent updates avoid duplicate history rows and duplicate emails.
+            if (previousStatus == canonicalStatus)
+            {
+                return Ok(new
+                {
+                    success = true,
+                    id = appt.Id,
+                    clientName = appt.ClientName,
+                    clientEmail = appt.ClientEmail,
+                    petName = appt.PetName,
+                    service = appt.Service,
+                    appointmentDate = FormatAppointmentDateUtc(appt.AppointmentDate),
+                    status = appt.Status,
+                    reason = appt.Reason,
+                    emailSent = false,
+                    message = $"Appointment is already marked {appt.Status}."
+                });
+            }
+
+            DateTime appointmentDate = appt.AppointmentDate;
+            appt.Status = canonicalStatus;
             if (requestReason != null)
             {
                 appt.Reason = requestReason;
@@ -563,12 +621,15 @@ namespace MyPetcare.Controllers
                 AppointmentId = appt.Id,
                 PreviousStatus = previousStatus,
                 NewStatus = canonicalStatus,
-                PreviousAppointmentDate = currentAppointmentDate,
-                NewAppointmentDate = currentAppointmentDate,
+                PreviousAppointmentDate = appointmentDate,
+                NewAppointmentDate = appointmentDate,
                 Reason = requestReason ?? string.Empty,
-                ChangedBy = HttpContext.Session.GetString("UserEmail") ?? User?.Identity?.Name ?? "Admin",
+                ChangedBy = HttpContext.Session.GetString("UserEmail")
+                    ?? User?.Identity?.Name
+                    ?? "Admin",
                 ChangedAtUtc = DateTime.UtcNow
             });
+
             await _context.SaveChangesAsync();
 
             await WriteActivityLogAsync(
@@ -580,10 +641,12 @@ namespace MyPetcare.Controllers
             bool emailSent = false;
             string emailMessage = string.Empty;
 
+            // Due is a workflow state, not an email confirmation.
             if (canonicalStatus is "CONFIRMED" or "REJECTED" or "COMPLETED")
             {
                 string trimmedClientName = (appt.ClientName ?? string.Empty).Trim();
-                string? targetEmail = GetOptionalStringProperty(appt, "ClientEmail") ?? GetOptionalStringProperty(appt, "Email");
+                string? targetEmail = GetOptionalStringProperty(appt, "ClientEmail")
+                    ?? GetOptionalStringProperty(appt, "Email");
                 string? resolvedAddress = GetOptionalStringProperty(appt, "Address");
 
                 if (string.IsNullOrWhiteSpace(targetEmail) && trimmedClientName.Contains('@'))
@@ -605,10 +668,6 @@ namespace MyPetcare.Controllers
                     {
                         targetEmail = clientUser.Email;
                     }
-                    else if (!trimmedClientName.Contains(' '))
-                    {
-                        targetEmail = $"{trimmedClientName.ToLowerInvariant()}@gmail.com";
-                    }
                 }
 
                 if (string.IsNullOrWhiteSpace(resolvedAddress) && !string.IsNullOrWhiteSpace(appt.PetName))
@@ -621,9 +680,12 @@ namespace MyPetcare.Controllers
 
                 if (!string.IsNullOrWhiteSpace(targetEmail) && targetEmail.Contains('@'))
                 {
-                    string safeClientName = string.IsNullOrWhiteSpace(trimmedClientName) ? "Pet Owner" : trimmedClientName;
-                    string safePetName = string.IsNullOrWhiteSpace(appt.PetName) ? "your pet" : appt.PetName.Trim();
-                    string safeService = string.IsNullOrWhiteSpace(appt.Service) ? "Veterinary Service" : appt.Service.Trim();
+                    string safeClientName = string.IsNullOrWhiteSpace(trimmedClientName)
+                        ? "Pet Owner" : trimmedClientName;
+                    string safePetName = string.IsNullOrWhiteSpace(appt.PetName)
+                        ? "your pet" : appt.PetName.Trim();
+                    string safeService = string.IsNullOrWhiteSpace(appt.Service)
+                        ? "Veterinary Service" : appt.Service.Trim();
 
                     try
                     {
@@ -631,42 +693,30 @@ namespace MyPetcare.Controllers
                         {
                             case "CONFIRMED":
                                 await _emailService.SendBookingConfirmedEmailAsync(
-                                    targetEmail.Trim(),
-                                    safeClientName,
-                                    safePetName,
-                                    safeService,
+                                    targetEmail.Trim(), safeClientName, safePetName, safeService,
                                     appt.AppointmentDate,
                                     address: resolvedAddress,
-                                    remarks: requestReason
-                                );
+                                    remarks: requestReason);
                                 emailSent = true;
                                 emailMessage = $"Confirmation email sent to {targetEmail.Trim()}.";
                                 break;
 
                             case "REJECTED":
                                 await _emailService.SendBookingRejectedEmailAsync(
-                                    targetEmail.Trim(),
-                                    safeClientName,
-                                    safePetName,
-                                    safeService,
+                                    targetEmail.Trim(), safeClientName, safePetName, safeService,
                                     appt.AppointmentDate,
                                     address: resolvedAddress,
-                                    remarks: requestReason
-                                );
+                                    remarks: requestReason);
                                 emailSent = true;
                                 emailMessage = $"Rejection email sent to {targetEmail.Trim()}.";
                                 break;
 
                             case "COMPLETED":
                                 await _emailService.SendBookingCompletedEmailAsync(
-                                    targetEmail.Trim(),
-                                    safeClientName,
-                                    safePetName,
-                                    safeService,
+                                    targetEmail.Trim(), safeClientName, safePetName, safeService,
                                     appt.AppointmentDate,
                                     address: resolvedAddress,
-                                    remarks: requestReason
-                                );
+                                    remarks: requestReason);
                                 emailSent = true;
                                 emailMessage = $"Completion email sent to {targetEmail.Trim()}.";
                                 break;
@@ -688,8 +738,10 @@ namespace MyPetcare.Controllers
                 success = true,
                 id = appt.Id,
                 clientName = appt.ClientName,
+                clientEmail = appt.ClientEmail,
                 petName = appt.PetName,
                 service = appt.Service,
+                appointmentDate = FormatAppointmentDateUtc(appt.AppointmentDate),
                 status = appt.Status,
                 reason = appt.Reason,
                 emailSent,
@@ -770,6 +822,43 @@ namespace MyPetcare.Controllers
             );
 
             return Ok(new { success = true, id = req.Id });
+        }
+
+        private static DateTime ConvertAppointmentDateToUtc(DateTime appointmentDate)
+        {
+            if (appointmentDate.Kind == DateTimeKind.Utc)
+                return appointmentDate;
+
+            if (appointmentDate.Kind == DateTimeKind.Local)
+                return appointmentDate.ToUniversalTime();
+
+            // Browser datetime-local values have no timezone suffix. The clinic
+            // operates in the Philippines, while Render servers run in UTC.
+            // Interpret these values as Asia/Manila time before saving as UTC.
+            TimeZoneInfo clinicTimeZone;
+            try
+            {
+                clinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Manila");
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                clinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Singapore Standard Time");
+            }
+
+            return TimeZoneInfo.ConvertTimeToUtc(
+                DateTime.SpecifyKind(appointmentDate, DateTimeKind.Unspecified),
+                clinicTimeZone);
+        }
+
+        private static string FormatAppointmentDateUtc(DateTime appointmentDate)
+        {
+            return DateTime.SpecifyKind(appointmentDate, DateTimeKind.Utc).ToString("o");
+        }
+
+        private static bool IsTerminalAppointmentStatus(string? status)
+        {
+            string value = (status ?? string.Empty).Trim().ToUpperInvariant();
+            return value is "CANCELLED" or "CANCELED" or "REJECTED" or "COMPLETED";
         }
 
         private static string? GetOptionalStringProperty(object? target, string propertyName)

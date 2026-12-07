@@ -18,9 +18,11 @@ namespace MyPetcare.Models
 
         public DateTime AppointmentDate { get; set; }
 
+        // Pending, Confirmed, Rejected, Cancelled,
+        // Rescheduled, Due, Completed
         public string Status { get; set; } = "Pending";
 
-        // Stores the reason for cancellation or rescheduling.
+        // Cancellation, rejection, or rescheduling reason.
         public string Reason { get; set; } = string.Empty;
     }
 }

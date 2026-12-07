@@ -33,7 +33,7 @@ public class AppointmentService
         string? address = null,
         string changedBy = "Admin")
     {
-        var normalizedStatus = NormalizeStatus(newStatus);
+        string normalizedStatus = NormalizeStatus(newStatus);
 
         if (string.IsNullOrWhiteSpace(normalizedStatus))
             return false;
@@ -44,25 +44,24 @@ public class AppointmentService
         if (appointment == null)
             return false;
 
-        var previousStatus = NormalizeStatus(appointment.Status);
+        string previousStatus = NormalizeStatus(appointment.Status);
 
         if (string.Equals(
             previousStatus,
             normalizedStatus,
             StringComparison.OrdinalIgnoreCase))
+        {
             return true;
+        }
 
-        var previousDate = appointment.AppointmentDate;
-        var reason = notes?.Trim() ?? string.Empty;
+        string reason = notes?.Trim() ?? string.Empty;
+        DateTime previousDate = appointment.AppointmentDate;
 
-        // Update the current appointment.
         appointment.Status = normalizedStatus;
 
-        // Preserve an existing reason if no new reason was supplied.
         if (!string.IsNullOrWhiteSpace(reason))
             appointment.Reason = reason;
 
-        // Record every actual status change.
         _db.AppointmentStatusHistories.Add(
             new AppointmentStatusHistory
             {
@@ -78,11 +77,10 @@ public class AppointmentService
                 ChangedAtUtc = DateTime.UtcNow
             });
 
-        // Save status, reason, and history together.
         await _db.SaveChangesAsync();
 
-        var email = string.IsNullOrWhiteSpace(clientEmail)
-            ? appointment.ClientEmail?.Trim()
+        string email = string.IsNullOrWhiteSpace(clientEmail)
+            ? appointment.ClientEmail?.Trim() ?? string.Empty
             : clientEmail.Trim();
 
         if (string.IsNullOrWhiteSpace(email))
@@ -95,19 +93,19 @@ public class AppointmentService
             return true;
         }
 
-        var safeClient = string.IsNullOrWhiteSpace(clientName)
+        string safeClient = string.IsNullOrWhiteSpace(clientName)
             ? appointment.ClientName
             : clientName.Trim();
 
-        var safePet = string.IsNullOrWhiteSpace(petName)
+        string safePet = string.IsNullOrWhiteSpace(petName)
             ? appointment.PetName
             : petName.Trim();
 
-        var safeService = string.IsNullOrWhiteSpace(serviceName)
+        string safeService = string.IsNullOrWhiteSpace(serviceName)
             ? appointment.Service
             : serviceName.Trim();
 
-        var safeAddress = string.IsNullOrWhiteSpace(address)
+        string safeAddress = string.IsNullOrWhiteSpace(address)
             ? appointment.Address
             : address.Trim();
 
@@ -149,19 +147,20 @@ public class AppointmentService
 
     private static string NormalizeStatus(string? status)
     {
-        var trimmed = (status ?? string.Empty).Trim();
+        string trimmed = (status ?? string.Empty).Trim();
 
-        if (string.IsNullOrEmpty(trimmed))
+        if (string.IsNullOrWhiteSpace(trimmed))
             return string.Empty;
 
         return trimmed.ToLowerInvariant() switch
         {
             "pending" => "Pending",
-            "confirmed" or "approved" => "Confirmed",
-            "rejected" => "Rejected",
-            "completed" => "Completed",
-            "cancelled" or "canceled" => "Cancelled",
-            "rescheduled" => "Rescheduled",
+            "confirm" or "confirmed" or "approved" => "Confirmed",
+            "reject" or "rejected" => "Rejected",
+            "complete" or "completed" => "Completed",
+            "cancel" or "cancelled" or "canceled" => "Cancelled",
+            "reschedule" or "rescheduled" => "Rescheduled",
+            "due" or "past due" => "Due",
             _ => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(
                 trimmed.ToLowerInvariant())
         };

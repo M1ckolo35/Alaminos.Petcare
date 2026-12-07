@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using MyPetcare.Data;
@@ -5,23 +6,31 @@ using MyPetcare.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// Add services.
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
+
+// Gemini chatbot.
 builder.Services.AddHttpClient("GeminiClient", client =>
 {
     client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
     client.Timeout = TimeSpan.FromSeconds(35);
 });
+
 builder.Services.AddScoped<IGeminiChatService, GeminiChatService>();
+
+// Email service.
 builder.Services.AddHttpClient<IEmailService, EmailService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
 });
+
+// Response compression.
 builder.Services.AddResponseCompression();
 
-// Session support for tracking signed-in user role & identity across requests
+// Session support.
 builder.Services.AddDistributedMemoryCache();
+
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromHours(8);
@@ -30,15 +39,18 @@ builder.Services.AddSession(options =>
     options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
-// Render sits behind an HTTPS proxy, so trust its forwarded headers.
+// Render forwarded headers.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto;
+
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
 });
 
-// Get PostgreSQL connection string (prefer PostgreSQL config/env over SQLite string).
+// PostgreSQL connection string.
 var connectionString =
     builder.Configuration["ConnectionStrings:PostgreSql"] ??
     builder.Configuration["DATABASE_URL"] ??
@@ -52,7 +64,7 @@ if (string.IsNullOrWhiteSpace(connectionString) ||
         "A valid PostgreSQL connection string is required in ConnectionStrings:PostgreSql, DATABASE_URL, or ConnectionStrings:DefaultConnection.");
 }
 
-// Register DbContext with PostgreSQL + transient retry policy.
+// Register PostgreSQL database.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString, npgsqlOptions =>
     {
@@ -65,10 +77,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 var app = builder.Build();
 
+// Middleware pipeline.
 app.UseForwardedHeaders();
 app.UseResponseCompression();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
