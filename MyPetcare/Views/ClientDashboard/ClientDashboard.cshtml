@@ -97,37 +97,69 @@
         }
 
         @@keyframes sectionGlideIn {
-            0% { opacity: 0; transform: translateY(12px) scale(0.99); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% {
+                opacity: 0;
+                transform: translateY(12px) scale(0.99);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
         @@keyframes cardRevealSpring {
-            0% { opacity: 0; transform: translateY(14px) scale(0.975); }
-            70% { opacity: 1; transform: translateY(-2px) scale(1.006); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% {
+                opacity: 0;
+                transform: translateY(14px) scale(0.975);
+            }
+
+            70% {
+                opacity: 1;
+                transform: translateY(-2px) scale(1.006);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
         @@keyframes modalPopSpring {
-            0% { opacity: 0; transform: scale(0.92) translateY(16px); }
-            75% { opacity: 1; transform: scale(1.01) translateY(-1px); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% {
+                opacity: 0;
+                transform: scale(0.92) translateY(16px);
+            }
+
+            75% {
+                opacity: 1;
+                transform: scale(1.01) translateY(-1px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
         /* ==========================================================================
-           3D-CARTOON PUPPY PHYSICS: SMOOTH IDLE FLOAT, SQUASH-STRETCH & NATURAL WAVE
-           ========================================================================== */
+                   3D-CARTOON PUPPY PHYSICS: SMOOTH IDLE FLOAT, SQUASH-STRETCH & NATURAL WAVE
+                   ========================================================================== */
         @@keyframes cartoonCharacterEntrance {
             0% {
                 opacity: 0;
                 transform: translate3d(42px, -40px, 0) scale(0.72, 1.16) rotate(7deg);
             }
+
             58% {
                 opacity: 1;
                 transform: translate3d(-4px, 5px, 0) scale(1.06, 0.94) rotate(-2.5deg);
             }
+
             80% {
                 transform: translate3d(2px, -2px, 0) scale(0.98, 1.02) rotate(1deg);
             }
+
             100% {
                 opacity: 1;
                 transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
@@ -138,12 +170,15 @@
             0%, 100% {
                 transform: translate3d(0, 0px, 0) rotateY(-4deg) rotateX(1.5deg) scale(1);
             }
+
             25% {
                 transform: translate3d(-1.5px, -3.5px, 0) rotateY(2deg) rotateX(-1deg) scale(1.008);
             }
+
             50% {
                 transform: translate3d(0, -7px, 0) rotateY(5deg) rotateX(2deg) scale(1.015);
             }
+
             75% {
                 transform: translate3d(1.5px, -2.5px, 0) rotateY(-2deg) rotateX(0deg) scale(1.005);
             }
@@ -154,6 +189,7 @@
                 transform: scaleX(1.04) scaleY(1);
                 opacity: 0.24;
             }
+
             50% {
                 transform: scaleX(0.84) scaleY(0.88);
                 opacity: 0.14;
@@ -164,6 +200,7 @@
             0%, 100% {
                 transform: scaleX(1.018) scaleY(0.982) translateY(1px);
             }
+
             50% {
                 transform: scaleX(0.985) scaleY(1.018) translateY(-2.5px);
             }
@@ -173,12 +210,15 @@
             0%, 100% {
                 transform: translate3d(0, 1px, 0) rotate(-2.5deg);
             }
+
             30% {
                 transform: translate3d(1px, -2px, 0) rotate(2.5deg);
             }
+
             60% {
                 transform: translate3d(1.5px, -3px, 0) rotate(5deg);
             }
+
             85% {
                 transform: translate3d(-0.5px, 0px, 0) rotate(-1deg);
             }
@@ -188,9 +228,11 @@
             0%, 100% {
                 transform: rotate(3deg) scaleY(0.98);
             }
+
             32% {
                 transform: rotate(-10deg) scaleY(1.04);
             }
+
             68% {
                 transform: rotate(5deg) scaleY(0.98);
             }
@@ -200,9 +242,11 @@
             0%, 100% {
                 transform: rotate(-3deg) scaleY(0.98);
             }
+
             32% {
                 transform: rotate(10deg) scaleY(1.04);
             }
+
             68% {
                 transform: rotate(-5deg) scaleY(0.98);
             }
@@ -212,6 +256,7 @@
             0%, 100% {
                 transform: rotate(-18deg) scaleY(1.02);
             }
+
             50% {
                 transform: rotate(24deg) scaleY(0.97);
             }
@@ -222,18 +267,23 @@
             0%, 100% {
                 transform: rotate(12deg);
             }
+
             20% {
                 transform: rotate(-28deg);
             }
+
             36% {
                 transform: rotate(-6deg);
             }
+
             52% {
                 transform: rotate(-34deg);
             }
+
             68% {
                 transform: rotate(-4deg);
             }
+
             84% {
                 transform: rotate(-22deg);
             }
@@ -243,18 +293,23 @@
             0%, 100% {
                 transform: rotate(6deg);
             }
+
             22% {
                 transform: rotate(-18deg);
             }
+
             38% {
                 transform: rotate(10deg);
             }
+
             54% {
                 transform: rotate(-22deg);
             }
+
             70% {
                 transform: rotate(8deg);
             }
+
             86% {
                 transform: rotate(-14deg);
             }
@@ -264,18 +319,23 @@
             0%, 100% {
                 transform: rotate(10deg) scale(1);
             }
+
             18% {
                 transform: rotate(-46deg) scale(1.04);
             }
+
             36% {
                 transform: rotate(6deg) scale(0.99);
             }
+
             54% {
                 transform: rotate(-50deg) scale(1.05);
             }
+
             72% {
                 transform: rotate(4deg) scale(0.99);
             }
+
             88% {
                 transform: rotate(-32deg) scale(1.02);
             }
@@ -285,6 +345,7 @@
             0%, 100% {
                 transform: rotate(-5deg);
             }
+
             50% {
                 transform: rotate(6deg);
             }
@@ -294,6 +355,7 @@
             0%, 100% {
                 transform: scaleY(0.94) scaleX(1.02);
             }
+
             50% {
                 transform: scaleY(1.15) scaleX(0.96);
             }
@@ -303,6 +365,7 @@
             0%, 44%, 48%, 90%, 94%, 100% {
                 transform: scaleY(1);
             }
+
             46%, 92% {
                 transform: scaleY(0.06);
             }
@@ -312,15 +375,19 @@
             0% {
                 transform: scale(1, 1) translateY(0);
             }
+
             20% {
                 transform: scale(1.12, 0.88) translateY(6px);
             }
+
             48% {
                 transform: scale(0.92, 1.1) translateY(-16px);
             }
+
             74% {
                 transform: scale(1.05, 0.95) translateY(3px);
             }
+
             100% {
                 transform: scale(1, 1) translateY(0);
             }
@@ -331,10 +398,12 @@
                 opacity: 0;
                 transform: translateX(16px) scale(0.9);
             }
+
             70% {
                 opacity: 1;
                 transform: translateX(-2px) scale(1.02);
             }
+
             100% {
                 opacity: 1;
                 transform: translateX(0) scale(1);
@@ -347,6 +416,7 @@
                 transform: scale(1);
                 box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
             }
+
             50% {
                 opacity: 0.72;
                 transform: scale(0.92);
@@ -355,37 +425,76 @@
         }
 
         @@keyframes float3DPet {
-            0%, 100% { transform: translateY(0px) rotateY(-8deg) rotateX(3deg); }
-            50% { transform: translateY(-5px) rotateY(8deg) rotateX(-2deg); }
+            0%, 100% {
+                transform: translateY(0px) rotateY(-8deg) rotateX(3deg);
+            }
+
+            50% {
+                transform: translateY(-5px) rotateY(8deg) rotateX(-2deg);
+            }
         }
 
         @@keyframes spinRing {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
         }
 
         @@keyframes progressSweep {
-            0% { transform: translateX(-110%); }
-            50% { transform: translateX(35%); }
-            100% { transform: translateX(190%); }
+            0% {
+                transform: translateX(-110%);
+            }
+
+            50% {
+                transform: translateX(35%);
+            }
+
+            100% {
+                transform: translateX(190%);
+            }
         }
 
         @@keyframes toastSlideUp {
-            0% { opacity: 0; transform: translateY(16px) scale(0.95); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% {
+                opacity: 0;
+                transform: translateY(16px) scale(0.95);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
         }
 
         @@keyframes bellRingGentle {
-            0%, 100% { transform: rotate(0deg); }
-            15% { transform: rotate(12deg); }
-            30% { transform: rotate(-10deg); }
-            45% { transform: rotate(6deg); }
-            60% { transform: rotate(-4deg); }
+            0%, 100% {
+                transform: rotate(0deg);
+            }
+
+            15% {
+                transform: rotate(12deg);
+            }
+
+            30% {
+                transform: rotate(-10deg);
+            }
+
+            45% {
+                transform: rotate(6deg);
+            }
+
+            60% {
+                transform: rotate(-4deg);
+            }
         }
 
         /* ==========================================================================
-           3D-CARTOON PUPPY COMPANION & ATTRACTIVE GREETING BUBBLE
-           ========================================================================== */
+                   3D-CARTOON PUPPY COMPANION & ATTRACTIVE GREETING BUBBLE
+                   ========================================================================== */
         .floating-dog-companion {
             display: none;
             position: fixed;
@@ -429,35 +538,35 @@
             box-shadow: 0 22px 48px rgba(0, 0, 0, 0.52), 0 4px 14px rgba(52, 179, 138, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }
 
-            .floating-dog-speech:hover {
-                transform: translateY(-3px) scale(1.015);
-                box-shadow: 0 24px 50px rgba(15, 23, 19, 0.18), 0 6px 16px rgba(24, 104, 79, 0.12);
-            }
+        .floating-dog-speech:hover {
+            transform: translateY(-3px) scale(1.015);
+            box-shadow: 0 24px 50px rgba(15, 23, 19, 0.18), 0 6px 16px rgba(24, 104, 79, 0.12);
+        }
 
-            .floating-dog-speech::after {
-                content: "";
-                position: absolute;
-                top: 50%;
-                right: -8px;
-                width: 16px;
-                height: 16px;
-                background: inherit;
-                border-top: 1.5px solid rgba(24, 104, 79, 0.16);
-                border-right: 1.5px solid rgba(24, 104, 79, 0.16);
-                transform: translateY(-50%) rotate(45deg);
-                border-radius: 3px;
-            }
+        .floating-dog-speech::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: -8px;
+            width: 16px;
+            height: 16px;
+            background: inherit;
+            border-top: 1.5px solid rgba(24, 104, 79, 0.16);
+            border-right: 1.5px solid rgba(24, 104, 79, 0.16);
+            transform: translateY(-50%) rotate(45deg);
+            border-radius: 3px;
+        }
 
         [data-theme="dark"] .floating-dog-speech::after {
             border-top-color: rgba(52, 179, 138, 0.26);
             border-right-color: rgba(52, 179, 138, 0.26);
         }
 
-            .floating-dog-speech.hidden-bubble {
-                opacity: 0;
-                transform: translateX(12px) scale(0.92);
-                pointer-events: none;
-            }
+        .floating-dog-speech.hidden-bubble {
+            opacity: 0;
+            transform: translateX(12px) scale(0.92);
+            pointer-events: none;
+        }
 
         .dog-bubble-badge-row {
             display: inline-flex;
@@ -626,8 +735,8 @@
         }
 
         /* ==========================================================================
-           REFERENCE-IMAGE INSPIRED PILL-ROUNDED FILL-UP BOXES & CARDS
-           ========================================================================== */
+                   REFERENCE-IMAGE INSPIRED PILL-ROUNDED FILL-UP BOXES & CARDS
+                   ========================================================================== */
         .action-loading-backdrop {
             display: none;
             position: fixed;
@@ -1938,8 +2047,8 @@
         }
 
         /* ==========================================================================
-           REFERENCE-IMAGE INSPIRED PILL FILL-UP BOXES & SOFT ROUNDED SECTIONS
-           ========================================================================== */
+                   REFERENCE-IMAGE INSPIRED PILL FILL-UP BOXES & SOFT ROUNDED SECTIONS
+                   ========================================================================== */
         .form-section-box {
             border: none;
             border-radius: 26px;
@@ -2545,40 +2654,271 @@
         }
 
         /* Companion studio + refined micro-interactions */
-        .dog-customize-link { margin-top: 8px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--bg-subtle); color: var(--accent); font: 700 11px Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: transform .25s var(--ease-spring), background-color .2s ease, color .2s ease; }
-        .dog-customize-link:hover { background: var(--accent-tint); color: var(--accent-hover); transform: translateY(-1px); }
-        .companion-studio-hero { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(220px,.8fr); align-items: center; gap: 20px; overflow: hidden; position: relative; min-height: 280px; background: radial-gradient(circle at 82% 45%, rgba(52,179,138,.13), transparent 35%), var(--bg-surface); }
-        .companion-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .13em; margin-bottom: 12px; }
-        .companion-studio-title { max-width: 560px; font: 800 clamp(24px,3vw,36px)/1.13 'Plus Jakarta Sans',sans-serif; letter-spacing: -.045em; color: var(--ink-primary); }
-        .companion-studio-title span { color: var(--accent); }
-        .companion-studio-copy .card-subtitle { max-width: 490px; margin-top: 12px; font-size: 13.5px; }
-        .companion-live-status { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--ink-secondary); font-size: 11px; font-weight: 700; }
-        .companion-live-status span { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 5px rgba(34,197,94,.12); }
-        .companion-studio-preview { min-height: 230px; position: relative; display: grid; place-items: center; perspective: 900px; }
-        .companion-studio-preview svg { width: min(100%,255px); height: auto; overflow: visible; filter: drop-shadow(0 20px 20px rgba(15,23,19,.17)); transform-origin: 50% 72%; animation: puppy3DIdleBob 4.6s ease-in-out infinite; position: relative; z-index: 1; }
-        .companion-preview-orbit { position: absolute; width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle, var(--accent-tint), transparent 70%); filter: blur(5px); pointer-events: none; }
-        .companion-custom-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
-        .companion-control-card { min-width: 0; }
-        .companion-section-icon { color: var(--accent); font-size: 19px; background: var(--accent-tint); width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; }
-        .companion-field-label { display: block; color: var(--ink-muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; margin: 8px 0 7px; }
-        .companion-name-input { width: 100%; max-width: 420px; min-height: 48px; border-radius: 15px; padding: 0 15px; background: var(--bg-subtle); border: 1px solid var(--hairline-strong); color: var(--ink-primary); font: 600 14px Inter,sans-serif; outline: none; transition: border-color .25s ease, box-shadow .25s ease, transform .25s var(--ease-spring); }
-        .companion-name-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-tint); transform: translateY(-1px); }
-        .companion-helper { color: var(--ink-muted); font-size: 11px; margin-top: 9px; }
-        .companion-color-options { display: flex; align-items: center; flex-wrap: wrap; gap: 11px; margin-top: 18px; }
-        .companion-color-swatch { width: 34px; height: 34px; border: 3px solid var(--bg-surface); border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px var(--hairline-strong), 0 5px 12px rgba(15,23,19,.1); cursor: pointer; transition: transform .25s var(--ease-spring), box-shadow .25s ease; }
-        .companion-color-swatch:hover { transform: translateY(-3px) scale(1.08); }
-        .companion-color-swatch.active { box-shadow: 0 0 0 2px var(--accent), 0 7px 15px rgba(15,23,19,.13); transform: scale(1.08); }
-        .companion-custom-color { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-secondary); background: var(--bg-subtle); border: 1px dashed var(--ink-muted); position: relative; cursor: pointer; }
-        .companion-custom-color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-        .companion-selected-color { display: flex; align-items: center; gap: 8px; margin-top: 17px; font-size: 11px; color: var(--ink-secondary); }
-        .companion-selected-color span:first-child { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
-        .companion-selected-color code { margin-left: auto; color: var(--ink-muted); font-size: 10px; }
-        .companion-save-row { display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; }
-        .companion-save-row strong { font: 800 15px 'Plus Jakarta Sans',sans-serif; color: var(--ink-primary); }
-        .companion-save-btn { min-height: 44px; padding-inline: 22px; }
-        .studio-arrive { animation: cartoonHappyHop .85s cubic-bezier(.2,.85,.25,1) both !important; }
-        .surface-card, .kpi-card, .pet-record-card, .hero-carousel-card { transition: transform .32s var(--ease-spring), box-shadow .32s ease, background-color .25s ease; }
-        .surface-card:hover, .kpi-card:hover, .pet-record-card:hover { box-shadow: var(--shadow-card-hover); }
+        .dog-customize-link {
+            margin-top: 8px;
+            padding: 4px 10px;
+            border: 0;
+            border-radius: 999px;
+            background: var(--bg-subtle);
+            color: var(--accent);
+            font: 700 11px Inter, sans-serif;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: transform .25s var(--ease-spring), background-color .2s ease, color .2s ease;
+        }
+
+            .dog-customize-link:hover {
+                background: var(--accent-tint);
+                color: var(--accent-hover);
+                transform: translateY(-1px);
+            }
+
+        .companion-studio-hero {
+            display: grid;
+            grid-template-columns: minmax(0,1.2fr) minmax(220px,.8fr);
+            align-items: center;
+            gap: 20px;
+            overflow: hidden;
+            position: relative;
+            min-height: 280px;
+            background: radial-gradient(circle at 82% 45%, rgba(52,179,138,.13), transparent 35%), var(--bg-surface);
+        }
+
+        .companion-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--accent);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .13em;
+            margin-bottom: 12px;
+        }
+
+        .companion-studio-title {
+            max-width: 560px;
+            font: 800 clamp(24px,3vw,36px)/1.13 'Plus Jakarta Sans',sans-serif;
+            letter-spacing: -.045em;
+            color: var(--ink-primary);
+        }
+
+            .companion-studio-title span {
+                color: var(--accent);
+            }
+
+        .companion-studio-copy .card-subtitle {
+            max-width: 490px;
+            margin-top: 12px;
+            font-size: 13.5px;
+        }
+
+        .companion-live-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 18px;
+            color: var(--ink-secondary);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+            .companion-live-status span {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #22c55e;
+                box-shadow: 0 0 0 5px rgba(34,197,94,.12);
+            }
+
+        .companion-studio-preview {
+            min-height: 230px;
+            position: relative;
+            display: grid;
+            place-items: center;
+            perspective: 900px;
+        }
+
+            .companion-studio-preview svg {
+                width: min(100%,255px);
+                height: auto;
+                overflow: visible;
+                filter: drop-shadow(0 20px 20px rgba(15,23,19,.17));
+                transform-origin: 50% 72%;
+                animation: puppy3DIdleBob 4.6s ease-in-out infinite;
+                position: relative;
+                z-index: 1;
+            }
+
+        .companion-preview-orbit {
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--accent-tint), transparent 70%);
+            filter: blur(5px);
+            pointer-events: none;
+        }
+
+        .companion-custom-grid {
+            display: grid;
+            grid-template-columns: repeat(2,minmax(0,1fr));
+            gap: 18px;
+        }
+
+        .companion-control-card {
+            min-width: 0;
+        }
+
+        .companion-section-icon {
+            color: var(--accent);
+            font-size: 19px;
+            background: var(--accent-tint);
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 14px;
+        }
+
+        .companion-field-label {
+            display: block;
+            color: var(--ink-muted);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            margin: 8px 0 7px;
+        }
+
+        .companion-name-input {
+            width: 100%;
+            max-width: 420px;
+            min-height: 48px;
+            border-radius: 15px;
+            padding: 0 15px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--hairline-strong);
+            color: var(--ink-primary);
+            font: 600 14px Inter,sans-serif;
+            outline: none;
+            transition: border-color .25s ease, box-shadow .25s ease, transform .25s var(--ease-spring);
+        }
+
+            .companion-name-input:focus {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 4px var(--accent-tint);
+                transform: translateY(-1px);
+            }
+
+        .companion-helper {
+            color: var(--ink-muted);
+            font-size: 11px;
+            margin-top: 9px;
+        }
+
+        .companion-color-options {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 11px;
+            margin-top: 18px;
+        }
+
+        .companion-color-swatch {
+            width: 34px;
+            height: 34px;
+            border: 3px solid var(--bg-surface);
+            border-radius: 50%;
+            background: var(--swatch);
+            box-shadow: 0 0 0 1px var(--hairline-strong), 0 5px 12px rgba(15,23,19,.1);
+            cursor: pointer;
+            transition: transform .25s var(--ease-spring), box-shadow .25s ease;
+        }
+
+            .companion-color-swatch:hover {
+                transform: translateY(-3px) scale(1.08);
+            }
+
+            .companion-color-swatch.active {
+                box-shadow: 0 0 0 2px var(--accent), 0 7px 15px rgba(15,23,19,.13);
+                transform: scale(1.08);
+            }
+
+        .companion-custom-color {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            color: var(--ink-secondary);
+            background: var(--bg-subtle);
+            border: 1px dashed var(--ink-muted);
+            position: relative;
+            cursor: pointer;
+        }
+
+            .companion-custom-color input {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                opacity: 0;
+                cursor: pointer;
+            }
+
+        .companion-selected-color {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 17px;
+            font-size: 11px;
+            color: var(--ink-secondary);
+        }
+
+            .companion-selected-color span:first-child {
+                width: 11px;
+                height: 11px;
+                border-radius: 50%;
+                background: var(--accent);
+                box-shadow: 0 0 0 3px var(--accent-tint);
+            }
+
+            .companion-selected-color code {
+                margin-left: auto;
+                color: var(--ink-muted);
+                font-size: 10px;
+            }
+
+        .companion-save-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+            .companion-save-row strong {
+                font: 800 15px 'Plus Jakarta Sans',sans-serif;
+                color: var(--ink-primary);
+            }
+
+        .companion-save-btn {
+            min-height: 44px;
+            padding-inline: 22px;
+        }
+
+        .studio-arrive {
+            animation: cartoonHappyHop .85s cubic-bezier(.2,.85,.25,1) both !important;
+        }
+
+        .surface-card, .kpi-card, .pet-record-card, .hero-carousel-card {
+            transition: transform .32s var(--ease-spring), box-shadow .32s ease, background-color .25s ease;
+        }
+
+            .surface-card:hover, .kpi-card:hover, .pet-record-card:hover {
+                box-shadow: var(--shadow-card-hover);
+            }
 
         @@media (max-width: 1180px) {
             .dashboard-columns {
@@ -2654,12 +2994,30 @@
         }
 
         @@media (max-width: 760px) {
-            .companion-studio-hero { grid-template-columns: 1fr; text-align: center; }
-            .companion-studio-copy .card-subtitle { margin-inline: auto; }
-            .companion-live-status { justify-content: center; }
-            .companion-studio-preview { min-height: 190px; }
-            .companion-custom-grid { grid-template-columns: 1fr; }
-            .companion-color-options { justify-content: center; }
+            .companion-studio-hero {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .companion-studio-copy .card-subtitle {
+                margin-inline: auto;
+            }
+
+            .companion-live-status {
+                justify-content: center;
+            }
+
+            .companion-studio-preview {
+                min-height: 190px;
+            }
+
+            .companion-custom-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .companion-color-options {
+                justify-content: center;
+            }
         }
 
         @@media (max-width: 640px) {
@@ -3752,7 +4110,7 @@
         const dbAppointmentsSeed = [
             @foreach (var item in clientAppointments)
             {
-                        <text>{ id: @Html.Raw(JsonSerializer.Serialize(item.Id?.ToString() ?? "")), clientName: @Html.Raw(JsonSerializer.Serialize(!string.IsNullOrWhiteSpace(item.ClientName) ? item.ClientName : clientNameRaw)), clientEmail: @Html.Raw(JsonSerializer.Serialize(clientEmailRaw)), petName: @Html.Raw(JsonSerializer.Serialize(item.PetName ?? "")), service: @Html.Raw(JsonSerializer.Serialize(item.Service ?? "")), date: @Html.Raw(JsonSerializer.Serialize(item.AppointmentDate.ToString("MMM dd, yyyy - hh:mm tt"))), rawDate: @Html.Raw(JsonSerializer.Serialize(item.AppointmentDate.ToString("yyyy-MM-ddTHH:mm"))), status: @Html.Raw(JsonSerializer.Serialize(item.Status ?? "Pending")) },</text>
+                            <text>{ id: @Html.Raw(JsonSerializer.Serialize(item.Id?.ToString() ?? "")), clientName: @Html.Raw(JsonSerializer.Serialize(!string.IsNullOrWhiteSpace(item.ClientName) ? item.ClientName : clientNameRaw)), clientEmail: @Html.Raw(JsonSerializer.Serialize(clientEmailRaw)), petName: @Html.Raw(JsonSerializer.Serialize(item.PetName ?? "")), service: @Html.Raw(JsonSerializer.Serialize(item.Service ?? "")), date: @Html.Raw(JsonSerializer.Serialize(item.AppointmentDate.ToString("MMM dd, yyyy - hh:mm tt"))), rawDate: @Html.Raw(JsonSerializer.Serialize(item.AppointmentDate.ToString("yyyy-MM-ddTHH:mm"))), status: @Html.Raw(JsonSerializer.Serialize(item.Status ?? "Pending")) },</text>
             }
         ];
 
@@ -7151,115 +7509,201 @@
             updateThemeButtonUI(saved);
         }
 
-        /* ==========================================================================
-           17. PetCareBoT Assistant
-           ========================================================================== */
+
+        /* =========================================================
+           PETCAREBOT CHAT FUNCTIONS
+        ========================================================= */
+
         function toggleChatWindow() {
             isChatOpen = !isChatOpen;
+
             const drawer = document.getElementById('chatWindow');
-            drawer.style.display = isChatOpen ? 'flex' : 'none';
-            if (isChatOpen) document.getElementById('chatInput')?.focus();
+
+            if (drawer) {
+                drawer.style.display = isChatOpen ? 'flex' : 'none';
+            }
+
+            if (isChatOpen) {
+                document.getElementById('chatInput')?.focus();
+            }
         }
 
         function onChatLanguageChange() {
             const lang = document.getElementById('chatLanguageSelect')?.value || 'auto';
-            appendChatBubble(`Language set to ${lang === 'auto' ? 'Auto-Detect' : lang}.`, 'bot');
+
+            appendChatBubble(
+                `Language set to ${lang === 'auto' ? 'Auto-Detect' : lang}.`,
+                'bot'
+            );
         }
 
-        function handleChatKeyPress(e) { if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); } }
-        function sendQuickPrompt(promptText) { document.getElementById('chatInput').value = promptText; sendChatMessage(); }
+        function handleChatKeyPress(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendChatMessage();
+            }
+        }
+
+        function sendQuickPrompt(promptText) {
+            const input = document.getElementById('chatInput');
+
+            if (!input) return;
+
+            input.value = promptText;
+            sendChatMessage();
+        }
 
         function appendChatBubble(text, sender) {
             const container = document.getElementById('chatMessages');
-            if (!container) return;
+
+            if (!container) return null;
+
             const bubble = document.createElement('div');
+
             bubble.className = `chat-msg ${sender}`;
             bubble.innerText = text;
+
             container.appendChild(bubble);
             container.scrollTop = container.scrollHeight;
+
             return bubble;
         }
 
         function buildPortalContextForAI() {
-            const pets = getStoredPets().map(p => `${p.name} (${p.species}, ${p.breed})`).join('; ') || 'No registered pets';
-            const appts = getMergedAppointments().slice(0, 6).map(a => `${a.petName} — ${a.service} on ${a.date} [${normalizeStatusValue(a.status)}]`).join('; ') || 'No bookings yet';
-            const onlineAdmins = getActiveLivePresenceList().map(a => `${a.name} (${a.role})`).join(', ') || 'None online';
-            return `Client Name: ${document.getElementById('headerDisplayName')?.innerText || serverClientName}. Registered Pets: ${pets}. Recent Appointments: ${appts}. Clinic Hours: 7:00 AM - 6:00 PM daily with 1-hour spacing. Online Clinic Admins: ${onlineAdmins}.`;
+            const pets = getStoredPets()
+                .map(p => `${p.name} (${p.species}, ${p.breed})`)
+                .join('; ') || 'No registered pets';
+
+            const appts = getMergedAppointments()
+                .slice(0, 6)
+                .map(a => `${a.petName} — ${a.service} on ${a.date} [${normalizeStatusValue(a.status)}]`)
+                .join('; ') || 'No bookings yet';
+
+            const onlineAdmins = getActiveLivePresenceList()
+                .map(a => `${a.name} (${a.role})`)
+                .join(', ') || 'None online';
+
+            return `Client Name: ${document.getElementById('headerDisplayName')?.innerText || serverClientName}.
+        Registered Pets: ${pets}.
+        Recent Appointments: ${appts}.
+        Clinic Hours: 7:00 AM - 6:00 PM daily with 1-hour spacing.
+        Online Clinic Admins: ${onlineAdmins}.`;
         }
 
         function buildSmartFallbackReply(question, langPref) {
             const q = question.toLowerCase();
+
             const pets = getStoredPets();
             const appts = getMergedAppointments();
             const onlineAdmins = getActiveLivePresenceList();
 
             if (q.includes('admin') || q.includes('online') || q.includes('staff')) {
-                if (onlineAdmins.length === 0) return langPref === 'Tagalog'
-                    ? 'Sa ngayon, walang admin ang naka-online sa clinic desk, pero maaari ka pa ring mag-book mula 7:00 AM hanggang 6:00 PM.'
-                    : 'No clinic admins are currently signed in, though you can still book a slot between 7:00 AM and 6:00 PM.';
+                if (onlineAdmins.length === 0) {
+                    return langPref === 'Tagalog'
+                        ? 'Sa ngayon, walang admin ang naka-online sa clinic desk, pero maaari ka pa ring mag-book mula 7:00 AM hanggang 6:00 PM.'
+                        : 'No clinic admins are currently signed in, though you can still book a slot between 7:00 AM and 6:00 PM.';
+                }
+
                 return `Currently online at the clinic desk: ${onlineAdmins.map(a => `${a.name} (${a.role})`).join(', ')}.`;
             }
 
             if (q.includes('pet') || q.includes('booking') || q.includes('visit') || q.includes('summary')) {
                 const activeCount = appts.filter(a => isActiveBookingStatus(a.status)).length;
+
                 return `You currently have ${pets.length} registered pet(s) and ${activeCount} active booking(s). Our clinic is open 7:00 AM – 6:00 PM daily with 1-hour spacing between appointments.`;
             }
 
             if (q.includes('rabies')) {
-                return 'Rabies is preventable through annual anti-rabies vaccination starting at 3 months of age. Watch out for sudden behavior changes, excessive drooling, or difficulty swallowing, and contact our clinic immediately if your pet is bitten.';
+                return 'Rabies prevention includes vaccination. Please contact the clinic for the appropriate vaccination schedule for your pet.';
             }
 
-            return 'I can help you check your pets, review your bookings (7:00 AM – 6:00 PM), see which clinic staff are online, or answer basic pet care questions. What would you like to check?';
+            return 'I can help you check your pets, review your bookings, see which clinic staff are online, or answer basic pet care questions. What would you like to check?';
         }
+
+        /* =========================================================
+           SEND CHAT MESSAGE - GROQ AI
+        ========================================================= */
 
         async function sendChatMessage() {
             if (isSendingChat) return;
+
             const input = document.getElementById('chatInput');
             const text = (input?.value || '').trim();
+
             if (!text) return;
 
             input.value = '';
+
             appendChatBubble(text, 'user');
-            chatConversationHistory.push({ role: 'user', content: text });
+
+            chatConversationHistory.push({
+                role: 'user',
+                content: text
+            });
 
             isSendingChat = true;
+
             const sendBtn = document.getElementById('chatSendBtn');
-            if (sendBtn) sendBtn.disabled = true;
+
+            if (sendBtn) {
+                sendBtn.disabled = true;
+            }
 
             const typingBubble = appendChatBubble('Thinking...', 'bot');
-            const langPref = document.getElementById('chatLanguageSelect')?.value || 'auto';
+
+            const langPref =
+                document.getElementById('chatLanguageSelect')?.value || 'auto';
 
             try {
-                const response = await fetch('/Admin/AskPetCareBot', {
+                const response = await fetch('/Chat/SendMessage', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
                     body: JSON.stringify({
                         message: text,
                         language: langPref,
-                        portalContext: buildPortalContextForAI(),
+                        context: buildPortalContextForAI(),
                         history: chatConversationHistory.slice(-6)
                     })
                 });
 
-                if (response.ok) {
-                    const data = await response.json();
-                    const reply = (data && (data.reply || data.answer || data.message)) || buildSmartFallbackReply(text, langPref);
-                    if (typingBubble) typingBubble.innerText = reply;
-                    chatConversationHistory.push({ role: 'assistant', content: reply });
-                } else {
-                    const fallback = buildSmartFallbackReply(text, langPref);
-                    if (typingBubble) typingBubble.innerText = fallback;
-                    chatConversationHistory.push({ role: 'assistant', content: fallback });
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(
+                        data.reply || 'Unable to connect to PetCare AI.'
+                    );
                 }
+
+                const reply = data.reply || 'No response received from AI.';
+
+                if (typingBubble) {
+                    typingBubble.innerText = reply;
+                }
+
+                chatConversationHistory.push({
+                    role: 'assistant',
+                    content: reply
+                });
+
             } catch (err) {
-                const fallback = buildSmartFallbackReply(text, langPref);
-                if (typingBubble) typingBubble.innerText = fallback;
-                chatConversationHistory.push({ role: 'assistant', content: fallback });
+                console.error('PetCare AI Error:', err);
+
+                if (typingBubble) {
+                    typingBubble.innerText =
+                        'Sorry, PetCare AI is currently unavailable. Please try again later.';
+                }
+
             } finally {
                 isSendingChat = false;
-                if (sendBtn) sendBtn.disabled = false;
+
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                }
             }
         }
+
 
         /* ==========================================================================
            18. Cross-Tab Live Sync Listeners & Initialization
