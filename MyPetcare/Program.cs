@@ -10,14 +10,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 
-// Gemini chatbot.
-builder.Services.AddHttpClient("GeminiClient", client =>
+// Groq AI Chatbot.
+builder.Services.AddHttpClient("GroqClient", client =>
 {
-    client.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
-    client.Timeout = TimeSpan.FromSeconds(35);
+    client.BaseAddress = new Uri("https://api.groq.com/openai/v1/");
+    client.Timeout = TimeSpan.FromSeconds(60);
 });
 
-builder.Services.AddScoped<IGeminiChatService, GeminiChatService>();
+// Register Groq chatbot service.
+builder.Services.AddScoped<IGeminiChatService, GroqChatService>();
 
 // Email service.
 builder.Services.AddHttpClient<IEmailService, EmailService>(client =>
